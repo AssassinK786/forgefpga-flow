@@ -1,0 +1,13 @@
+ram block $__SLG47910_BRAM_ {
+	abits 9;
+	widths 8 global;
+	cost 64;
+	init none;
+	port sw "W" {
+		clock anyedge;
+	}
+	port sr "R" {
+		clock anyedge;
+		rden;
+	}
+}
