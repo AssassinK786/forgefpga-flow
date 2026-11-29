@@ -39,12 +39,9 @@ python3 $TOOLS/mcu_image.py bitstream_mcu.bin bitstream_spi.bin
 grep -E 'Unmapped|Coverage' pack.log || true
 "
 
-if command -v nextpnr-himbaechel > /dev/null; then
-    (cd "$OUT" && bash -euo pipefail -c "$FLOW")
-else
-    "$ENGINE" image inspect "$IMAGE" > /dev/null 2>&1 || "$ENGINE" build -t "$IMAGE" -f "$REPO/Containerfile" "$REPO"
-    user=(--userns=keep-id)
-    [[ $ENGINE == docker ]] && user=(--user "$(id -u):$(id -g)")
-    "$ENGINE" run --rm --init "${user[@]}" -e NEXTPNR_TIMEOUT -e FREQ "${MOUNTS[@]}" -v "$REPO:$REPO" -v "$OUT:$OUT" -w "$OUT" "$IMAGE" bash -euo pipefail -c "$FLOW"
-fi
+# Always the container's tools, never whatever Yosys/nextpnr is on the host's PATH.
+"$ENGINE" image inspect "$IMAGE" > /dev/null 2>&1 || "$ENGINE" build -t "$IMAGE" -f "$REPO/Containerfile" "$REPO"
+user=(--userns=keep-id)
+[[ $ENGINE == docker ]] && user=(--user "$(id -u):$(id -g)")
+"$ENGINE" run --rm --init "${user[@]}" -e NEXTPNR_TIMEOUT -e FREQ "${MOUNTS[@]}" -v "$REPO:$REPO" -v "$OUT:$OUT" -w "$OUT" "$IMAGE" bash -euo pipefail -c "$FLOW"
 echo "$OUT/bitstream_spi.bin"
