@@ -25,9 +25,16 @@ YSYNTH=$(ypath "$SYNTH")
 TOOLS=$(printf %q "$REPO/tools")
 CHIPDB=$(printf %q "$REPO/build/chipdb.json")
 QPINS=$(printf %q "$PINS")
-IMAGE=${IMAGE:-localhost/forgefpga-flow}
-[[ -d $REPO/db/slg47910 ]] || { echo "the submodules are missing: git submodule update --init" >&2; exit 1; }
+[[ -d $REPO/db/slg47910 ]] || { echo "the submodules are missing: git submodule update --init --recursive" >&2; exit 1; }
 mkdir -p "$OUT" "$REPO/build"
+# What the tools are built from: the nextpnr and db checkouts, and any files given (the Containerfile).
+srcrev() {
+    { git -C "$REPO/nextpnr" rev-parse HEAD; git -C "$REPO/db" rev-parse HEAD; for f; do git hash-object "$f"; done; } 2> /dev/null |
+        git hash-object --stdin 2> /dev/null | cut -c1-12
+}
+# The chipdb is made again when the database or the tools that read it have changed since.
+[[ -z $(find "$REPO/db/slg47910" "$REPO/tools" "$REPO/bitgen" -type f ! -name '*.pyc' -newer "$REPO/build/chipdb.json" -print -quit 2> /dev/null) ]] ||
+    rm -f "$REPO/build/chipdb.json"
 
 FLOW="
 export FORGEFPGA=$(printf %q "$REPO/db")
@@ -50,16 +57,40 @@ grep -E 'Unmapped|Coverage' pack.log || true
 if [[ $ENGINE == native ]]; then
     # No container: host Yosys plus a nextpnr-himbaechel built with -DHIMBAECHEL_UARCH=slg47910
     # (./install-native.sh builds it into build/native; NEXTPNR_BIN overrides).
-    NEXTPNR_BIN=${NEXTPNR_BIN:-$REPO/build/native/bin}
+    if [[ -z ${NEXTPNR_BIN:-} ]]; then
+        NEXTPNR_BIN=$REPO/build/native/bin
+        [[ ! -d $NEXTPNR_BIN || $(cat "$REPO/build/native/source.rev" 2> /dev/null) == "$(srcrev)" ]] ||
+            echo "native: nextpnr or db changed since ./install-native.sh last ran: run it again" >&2
+    fi
     [[ -d $NEXTPNR_BIN ]] && export PATH="$NEXTPNR_BIN:$PATH"
     command -v nextpnr-himbaechel > /dev/null || { echo "native: nextpnr-himbaechel not found: run ./install-native.sh (or set NEXTPNR_BIN)" >&2; exit 1; }
+    command -v yosys > /dev/null || { echo "native: yosys not found" >&2; exit 1; }
+    yver=$(yosys -V | sed -n 's/^Yosys 0\.\([0-9]*\).*/\1/p')
+    [[ -z $yver || $yver -ge 70 ]] ||
+        echo "native: Yosys 0.$yver is older than 0.70: the bitstream may differ from the tested one" >&2
     (cd "$OUT" && bash -euo pipefail -c "$FLOW")
     echo "$OUT/bitstream_spi.bin"
     exit 0
 fi
 
 # Always the container's tools, never whatever Yosys/nextpnr is on the host's PATH.
-"$ENGINE" image inspect "$IMAGE" > /dev/null 2>&1 || "$ENGINE" build -t "$IMAGE" -f "$REPO/Containerfile" "$REPO"
+# The image is named by what it is built from, so an update of nextpnr, db or the Containerfile builds
+# a new one (and removes the old ones). IMAGE=... uses a given image instead.
+NAME=localhost/forgefpga-flow
+PRUNE=
+if [[ -z ${IMAGE:-} ]]; then
+    rev=$(srcrev "$REPO/Containerfile")
+    IMAGE=$NAME:${rev:-latest}
+    PRUNE=1
+fi
+if ! "$ENGINE" image inspect "$IMAGE" > /dev/null 2>&1; then
+    "$ENGINE" build -t "$IMAGE" -f "$REPO/Containerfile" "$REPO"
+    if [[ $PRUNE ]]; then
+        "$ENGINE" image ls --format '{{.Repository}}:{{.Tag}}' | while read -r old; do
+            [[ $old == "$NAME":* && $old != "$IMAGE" ]] && "$ENGINE" rmi "$old" > /dev/null 2>&1 || true
+        done
+    fi
+fi
 user=(--userns=keep-id)
 [[ $ENGINE == docker ]] && user=(--user "$(id -u):$(id -g)")
 "$ENGINE" run --rm --init "${user[@]}" -e NEXTPNR_TIMEOUT -e FREQ "${MOUNTS[@]}" -v "$REPO:$REPO" -v "$OUT:$OUT" -w "$OUT" "$IMAGE" bash -euo pipefail -c "$FLOW"
