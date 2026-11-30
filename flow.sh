@@ -24,7 +24,7 @@ mkdir -p "$OUT" "$(dirname "$CHIPDB")"
 FLOW="
 export FORGEFPGA=$REPO/db
 [[ -f $CHIPDB ]] || python3 $TOOLS/gen_chipdb.py -o $CHIPDB
-yosys -q -l yosys.log -p 'read_verilog -lib -specify +/xilinx/cells_sim.v +/xilinx/cells_xtra.v; read_verilog -lib $SYNTH/bram_cells.v; read_verilog -sv $SRCS; hierarchy -top $TOP; proc; flatten; tribuf -logic; synth -top $TOP -flatten -run :fine; memory_libmap -lib $SYNTH/brams.txt; techmap -map $SYNTH/bram_map.v; techmap -map +/techmap.v -map +/xilinx/arith_map.v -D LUT_SIZE=6; synth -lut 6 -run fine:; dfflegalize -cell \$_SDFFE_PP0P_ 0 -cell \$_SDFFE_PP1P_ 1 -cell \$_DFFE_PP0P_ 0 -cell \$_DFFE_PP1P_ 1 -cell \$_DLATCH_PP0_ x; opt_merge; abc -lut 6; opt_merge; techmap -map $SYNTH/latch_map.v; techmap -D LUT_WIDTH=6 -map +/xilinx/lut_map.v -map +/xilinx/ff_map.v; clean; write_json netlist.json'
+yosys -q -l yosys.log -p 'read_verilog -lib -specify +/xilinx/cells_sim.v +/xilinx/cells_xtra.v; read_verilog -lib $SYNTH/bram_cells.v; read_verilog -sv $SRCS; hierarchy -top $TOP; proc; flatten; tribuf -logic; synth -top $TOP -flatten -run :fine; memory_libmap -lib $SYNTH/brams.txt; techmap -map $SYNTH/bram_map.v; techmap -map +/techmap.v -map +/xilinx/arith_map.v -D LUT_SIZE=6; synth -lut 6 -run fine:; dfflegalize -cell \$_SDFFE_PP0P_ 0 -cell \$_SDFFE_PP1P_ 1 -cell \$_DFFE_PP0P_ 0 -cell \$_DFFE_PP1P_ 1 -cell \$_DLATCH_PP0_ x; opt_merge; abc -lut 6; opt_merge; techmap -map $SYNTH/latch_map.v; techmap -D LUT_WIDTH=6 -map +/xilinx/lut_map.v -map +/xilinx/ff_map.v; clean; blackbox =* =A:top %d; write_json netlist.json'
 for seed in 1 2 3; do
   : > tools.log
   timeout \${NEXTPNR_TIMEOUT:-200} nextpnr-himbaechel --device slg47910 -o pins=$PINS -o placement=placement_raw.json \
@@ -38,6 +38,17 @@ python3 $TOOLS/pack.py placed.sdc -o bitstream.bin --route-template route.bin --
 python3 $TOOLS/mcu_image.py bitstream_mcu.bin bitstream_spi.bin
 grep -E 'Unmapped|Coverage' pack.log || true
 "
+
+if [[ $ENGINE == native ]]; then
+    # No container: host Yosys plus a nextpnr-himbaechel built with -DHIMBAECHEL_UARCH=slg47910
+    # (./install-native.sh builds it into build/native; NEXTPNR_BIN overrides).
+    NEXTPNR_BIN=${NEXTPNR_BIN:-$REPO/build/native/bin}
+    [[ -d $NEXTPNR_BIN ]] && export PATH="$NEXTPNR_BIN:$PATH"
+    command -v nextpnr-himbaechel > /dev/null || { echo "native: nextpnr-himbaechel not found: run ./install-native.sh (or set NEXTPNR_BIN)" >&2; exit 1; }
+    (cd "$OUT" && bash -euo pipefail -c "$FLOW")
+    echo "$OUT/bitstream_spi.bin"
+    exit 0
+fi
 
 # Always the container's tools, never whatever Yosys/nextpnr is on the host's PATH.
 "$ENGINE" image inspect "$IMAGE" > /dev/null 2>&1 || "$ENGINE" build -t "$IMAGE" -f "$REPO/Containerfile" "$REPO"
