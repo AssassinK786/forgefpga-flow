@@ -6,12 +6,13 @@ bitstream tools, from Verilog to the SPI bitstream a board loads.
     git clone --recurse-submodules https://github.com/Project-Inkwell/forgefpga-flow
     ./forgefpga-flow/flow.sh <top> <pins> <out dir> <source.v>...
 
-`flow.sh` builds the toolchain's container image the first time (podman, or
-`ENGINE=docker`), then writes `<out dir>/bitstream_spi.bin`.
+`flow.sh` builds the toolchain's container image the first time, and again when
+nextpnr, db or the `Containerfile` change (podman, or `ENGINE=docker`), then writes
+`<out dir>/bitstream_spi.bin`.
 
 Without a container, `ENGINE=native` runs the same flow on the host's Yosys and a
 nextpnr built once by `./install-native.sh` (needs cmake, ninja, Boost, Eigen3,
-Python 3 and Yosys):
+Python 3 and Yosys 0.70 or newer):
 
     ./forgefpga-flow/install-native.sh
     ENGINE=native ./forgefpga-flow/flow.sh <top> <pins> <out dir> <source.v>...
@@ -22,17 +23,12 @@ is an intermediate with check words.
 On Windows, run the same commands in an MSYS2 **UCRT64** shell (`pacman -S git make
 mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,boost,eigen3,python}`):
 
-- Yosys must be 0.70 or newer: MSYS2's packaged Yosys 0.66 maps designs differently
-  (blink: 46 LUTs instead of 64), which gives a different, untested image. With Yosys 0.70 the
-  Windows build reproduces the Linux `bitstream_spi.bin` byte for byte. MSYS2 packages only 0.66
-  so far, so build 0.70 from source with CMake (put its `bin` first on PATH).
-- `install-native.sh` turns CMake IPO (LTO) off there: with it, linking `bbasm` fails with
-  every MinGW GCC tried (11.4 to 17). Set `USE_IPO=ON` to override.
-- Paths may contain spaces; in native mode on Windows the paths inside the Yosys script are
-  given as `C:/...` (`cygpath -m`), as a native Yosys does not read MSYS paths there.
-- In a fork, the relative submodule URLs point at the fork: set them before cloning the
-  submodules, e.g. `git config submodule.nextpnr.url https://github.com/Project-Inkwell/nextpnr.git`
-  (and `submodule.db.url` for `forgefpga-db.git`).
+- Build Yosys 0.70+ from source (its `bin` must be on your `PATH`).
+  Note: MSYS2 ships Yosys 0.66, which behaves slightly differently than 0.70+. Be aware of that.
+- `install-native.sh` builds nextpnr without LTO on Windows, as linking `bbasm` fails with
+  MinGW GCC. You can use `USE_IPO=ON` to turn it back on.
+
+# How pin-mapping works
 
 A pin file puts each port on a pin:
 
