@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # This script builds nextpnr-himbaechel for the SLG47910 on the host, for ENGINE=native (no container).
 # Needs a C++17 compiler, cmake, ninja, Boost (filesystem, program_options, thread, iostreams), Eigen3

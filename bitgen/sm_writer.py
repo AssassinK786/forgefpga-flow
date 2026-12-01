@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 def level0_down_value(src_level, src_branch, src_index, src_down):
     lanes = [0, 1, 0, 0, 0]
     if src_down == 1 and src_level == 1:

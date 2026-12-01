@@ -51,6 +51,13 @@ the timing check (default: 50 MHz, or `FREQ=...`).
 
 For the Vicharak Shrike, see [open-shrike](https://github.com/Project-Inkwell/open-shrike).
 
+# License
+
+forgefpga-flow is free software under the GNU General Public License, version 3
+or (at your option) any later version: see [LICENSE](LICENSE). Its submodules have
+their own: nextpnr is under the ISC license, the device database (forgefpga-db)
+under CC0.
+
 # Disclaimer
 
 This project is not affiliated with, endorsed by, or sponsored by Renesas

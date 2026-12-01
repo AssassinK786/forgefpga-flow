@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The chip database hb_emit.py reads, from the device database."""
 from __future__ import annotations
 import argparse

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # Runs the flow step by step. This script is invoked by flow.sh.
 # Usage:

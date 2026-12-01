@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Synthesis for the SLG47910. flow.sh writes this to <out dir>/synth.ys with @TOP@, @SOURCES@ and
 # @SYNTH@ (this folder) filled in, and runs it there: yosys -s synth.ys
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # This script sets up the build environment and runs the flow steps in steps.sh,
 # in a container (podman or docker, whichever is installed) or on the host's tools (ENGINE=native).

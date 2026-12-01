@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 module $__SLG47910_BRAM_ (...);
 	parameter INIT = 0;
 	parameter WIDTH = 8;

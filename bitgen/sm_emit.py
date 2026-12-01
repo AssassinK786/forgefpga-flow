@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 from . import sm_routing, sm_writer, bitstream, coords, rgraph, slice_output
 from .database import DB
 _TMPL = str(DB / 'template.bin')
