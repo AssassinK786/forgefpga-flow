@@ -41,4 +41,4 @@ cmake --install "$BUILD"
 } 2>/dev/null |
 	git hash-object --stdin 2>/dev/null | cut -c1-12 >"$PREFIX/source.rev"
 
-echo "Done. Build with: ENGINE=native ./flow.sh <top> <pins> <out dir> <source>..."
+echo "Done. Build with: ENGINE=native ./flow.sh <top> <pins.pcf> <out dir> <source.v>..."

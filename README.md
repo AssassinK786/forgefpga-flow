@@ -4,7 +4,7 @@ An open toolchain for the Renesas ForgeFPGA SLG47910: Yosys, nextpnr and the
 bitstream tools, from Verilog to the SPI bitstream a board loads.
 
     git clone --recurse-submodules https://github.com/Project-Inkwell/forgefpga-flow
-    ./forgefpga-flow/flow.sh <top> <pins> <out dir> <source.v>...
+    ./forgefpga-flow/flow.sh <top> <pins.pcf> <out dir> <source.v>...
 
 `flow.sh` runs in podman or docker, whichever is installed (podman if both;
 `ENGINE=docker` picks docker). It builds the toolchain's container image the first
@@ -18,7 +18,7 @@ nextpnr built once by `./install-native.sh` (needs cmake, ninja, Boost, Eigen3,
 Python 3 and Yosys 0.70 or newer):
 
     ./forgefpga-flow/install-native.sh
-    ENGINE=native ./forgefpga-flow/flow.sh <top> <pins> <out dir> <source.v>...
+    ENGINE=native ./forgefpga-flow/flow.sh <top> <pins.pcf> <out dir> <source.v>...
 
 The image the Shrike loads is `bitstream_spi.bin` (46,408 bytes); `bitstream_mcu.bin`
 is an intermediate with check words.
@@ -35,11 +35,19 @@ mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,boost,eigen3,python}`):
 
 # How pin-mapping works
 
-A pin file puts each port on a pin:
+The pin file is a PCF, the format of the iCE40 tools (`set_io`, `-nowarn`,
+`set_frequency`), with this chip's pins:
 
-    set_clk clk     W0          # the 50 MHz on-chip oscillator
-    set_io  LED     GPIO16      # a GPIO pad
-    set_io  clk_en  0 25        # any pad, by its coordinates (the oscillator's enable)
+    set_io clk     W0           # the 50 MHz on-chip oscillator
+    set_io LED     GPIO16       # a GPIO pad (GPIO0-18)
+    set_io clk_en  OSC_CTRL_EN  # the oscillator's enable
+    set_io x       RBB_0_25     # any pad, by the vendor's name RBB_<row>_<col>
+
+The clock inputs are W0 (the oscillator), W1 (the PLL), N0 and N1. The PLL's
+controls and status (`PLL_CTRL_EN`, `PLL_LOCK`, ...) and the BRAM's pins go by
+the vendor's names. A port the design does not have is a warning, so one file
+can list all of a board's pins. `set_frequency clk 50` sets a clock's target for
+the timing check (default: 50 MHz, or `FREQ=...`).
 
 For the Vicharak Shrike, see [open-shrike](https://github.com/Project-Inkwell/open-shrike).
 

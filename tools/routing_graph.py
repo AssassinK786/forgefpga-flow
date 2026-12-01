@@ -450,7 +450,7 @@ def cmd_layout(args):
         print(row)
     print()
     print('CLB (L0) placement mapping:')
-    print('  Placer (X,Y) → Grid (gx,gy)')
+    print('  Placer (X,Y) to Grid (gx,gy)')
     for sy in range(10):
         for sx in range(14):
             key = (sx, sy, 0)

@@ -5,7 +5,7 @@
 
 set -euo pipefail
 [[ $# -ge 4 ]] || {
-	echo "usage: $0 <top> <pins> <out dir> <source>..." >&2
+	echo "usage: $0 <top> <pins.pcf> <out dir> <source.v>..." >&2
 	exit 1
 }
 
