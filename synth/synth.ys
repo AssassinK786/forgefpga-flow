@@ -1,0 +1,31 @@
+# Synthesis for the SLG47910. flow.sh writes this to <out dir>/synth.ys with @TOP@, @SOURCES@ and
+# @SYNTH@ (this folder) filled in, and runs it there: yosys -s synth.ys
+
+# The cells the design maps to (Xilinx's LUTs, flip-flops and carries, and the BRAM), then the design.
+read_verilog -lib -specify +/xilinx/cells_sim.v +/xilinx/cells_xtra.v
+read_verilog -lib "@SYNTH@/bram_cells.v"
+read_verilog -sv @SOURCES@
+hierarchy -top @TOP@
+proc
+flatten
+tribuf -logic
+
+# Coarse synthesis, then memories to BRAMs and arithmetic to carry chains.
+synth -top @TOP@ -flatten -run :fine
+memory_libmap -lib "@SYNTH@/brams.txt"
+techmap -map "@SYNTH@/bram_map.v"
+techmap -map +/techmap.v -map +/xilinx/arith_map.v -D LUT_SIZE=6
+
+# Fine synthesis: the flip-flops the fabric has, logic to 6-input LUTs, latches.
+synth -lut 6 -run fine:
+dfflegalize -cell $_SDFFE_PP0P_ 0 -cell $_SDFFE_PP1P_ 1 -cell $_DFFE_PP0P_ 0 -cell $_DFFE_PP1P_ 1 -cell $_DLATCH_PP0_ x
+opt_merge
+abc -lut 6
+opt_merge
+techmap -map "@SYNTH@/latch_map.v"
+techmap -D LUT_WIDTH=6 -map +/xilinx/lut_map.v -map +/xilinx/ff_map.v
+clean
+
+# The netlist for nextpnr: every module but the top as a black box.
+blackbox =* =A:top %d
+write_json netlist.json
