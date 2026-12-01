@@ -1,8 +1,8 @@
 [submodule "nextpnr"]
 	path = nextpnr
-	url = ../nextpnr.git
+	url = https://github.com/Project-Inkwell/nextpnr.git
 	branch = forgefpga
 [submodule "db"]
 	path = db
-	url = ../forgefpga-db.git
+	url = https://github.com/Project-Inkwell/forgefpga-db.git
 	branch = master
