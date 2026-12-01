@@ -11,10 +11,10 @@ proc
 flatten
 tribuf -logic
 
-# Coarse synthesis, then memories to BRAMs and arithmetic to carry chains.
+# Coarse synthesis, then memories to BRAMs / distributed LUTRAMs and arithmetic to carry chains.
 synth -top @TOP@ -flatten -run :fine
-memory_libmap -lib "@SYNTH@/brams.txt"
-techmap -map "@SYNTH@/bram_map.v"
+memory_libmap -lib "@SYNTH@/brams.txt" -lib "@SYNTH@/lutrams.txt"
+techmap -map "@SYNTH@/bram_map.v" -map "@SYNTH@/lutram_map.v"
 techmap -map +/techmap.v -map +/xilinx/arith_map.v -D LUT_SIZE=6
 
 # Fine synthesis: the flip-flops the fabric has, logic to 6-input LUTs, latches.

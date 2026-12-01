@@ -400,10 +400,7 @@ def we_sel_to_bitstream(rbb_x, rbb_row, signal):
         return None
     pos, bit = _we_sel_pos_bit(rbb_row)
     y_bs = 26 + sel_bit
-    places = [(xyp_to_word(rbb_x + 1, y_bs, pos), bit, False)]
-    if sel_bit == 0:
-        places.append((xyp_to_word(rbb_x, y_bs, pos), bit, False))
-    return places
+    return [(xyp_to_word(rbb_x + 1, y_bs, pos), bit, False)]
 
 def memory_clb_logic_bits(rbb_x, rbb_row):
     out = []

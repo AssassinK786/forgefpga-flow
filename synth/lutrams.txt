@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Distributed RAM (LUTRAM) on the SLG47910's 40 RBB6M memory sites.
+
+ram distributed $__SLG47910_RAM32X1S_ {
+	abits 5;
+	width 1;
+	cost 16;
+	init no_undef;
+	prune_rom;
+	port arsw "RW" {
+		clock posedge;
+	}
+}
+
+ram distributed $__SLG47910_RAM64X1S_ {
+	abits 6;
+	width 1;
+	cost 24;
+	init no_undef;
+	prune_rom;
+	port arsw "RW" {
+		clock posedge;
+	}
+}
+
+ram distributed $__SLG47910_RAM128X1S_ {
+	abits 7;
+	width 1;
+	cost 32;
+	init no_undef;
+	prune_rom;
+	port arsw "RW" {
+		clock posedge;
+	}
+}
+
+ram distributed $__SLG47910_RAM32X1D_ {
+	abits 5;
+	width 1;
+	cost 20;
+	init no_undef;
+	prune_rom;
+	port arsw "RW" {
+		clock posedge;
+	}
+	port ar "R" {
+	}
+}
+
+ram distributed $__SLG47910_RAM64X1D_ {
+	abits 6;
+	width 1;
+	cost 28;
+	init no_undef;
+	prune_rom;
+	port arsw "RW" {
+		clock posedge;
+	}
+	port ar "R" {
+	}
+}

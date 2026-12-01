@@ -43,9 +43,17 @@ The pin file is a PCF, the format of the iCE40 tools (`set_io`, `-nowarn`,
     set_io clk_en  OSC_CTRL_EN  # the oscillator's enable
     set_io x       RBB_0_25     # any pad, by the vendor's name RBB_<row>_<col>
 
+GPIO0-18 support per-pin electrical options on `set_io` (placed before or after
+`<port> <pin>`): `-pullup <no|yes|1x|2x>` (default `1x`), `-pullup_resistor <1x|2x>`,
+`-drive <1x|2x>` (default `1x`), `-open_drain`, and `-push_pull` (default), as
+well as tristate outputs and bidirectional `inout` ports.
+
 The clock inputs are W0 (the oscillator), W1 (the PLL), N0 and N1. The PLL's
 controls and status (`PLL_CTRL_EN`, `PLL_LOCK`, ...) and the BRAM's pins go by
-the vendor's names. A port the design does not have is a warning, so one file
+the vendor's names. Both block RAM (4 Kbit `SLG_BRAM` slices) and distributed
+LUTRAM (`RAM32X1S`, `RAM64X1S`, `RAM128X1S`, `RAM32X1D`, `RAM64X1D` on the 40
+memory-row sites) are inferred automatically from Verilog memories or can be
+instantiated directly. A port the design does not have is a warning, so one file
 can list all of a board's pins. `set_frequency clk 50` sets a clock's target for
 the timing check (default: 50 MHz, or `FREQ=...`).
 

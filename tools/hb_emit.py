@@ -19,8 +19,12 @@ def main():
     for iob in placement['iobs']:
         iob['net'] = constant.get(iob['net'], iob['net'])
     luts_at = {(c['x'], c['y'], c['slice']): c for c in placement['luts']}
+    rams_at = {(r['x'], r['y']): r for r in placement.get('rams', [])}
+    for r in placement.get('rams', []):
+        r['xor'] = [[0] * 5 for _ in range(4)]
+        r['we_pol'] = 1
     setting = {(ff['x'], ff['y'], ff['slice'], ff['slot']) for ff in placement['ffs'] if ff['ff_type'] in ('FDSE', 'FDPE')}
-    for cell in placement['luts'] + placement['ffs'] + placement['carries'] + placement['muxfs']:
+    for cell in placement['luts'] + placement['ffs'] + placement['carries'] + placement['muxfs'] + placement.get('rams', []):
         s = site[cell.pop('x'), cell.pop('y')]
         cell.update(site_type='L0', sx=s['sx'], sy=s['sy'])
     muxes = {}
@@ -40,6 +44,15 @@ def main():
     for m in placement['muxfs']:
         if m['xmux']:
             muxes.setdefault((m['sx'], m['sy'], m['slice']), {})['amx_sel'] = 1
+    for r in placement.get('rams', []):
+        rt = r['ram_type']
+        if rt == 'RAM64X1S':
+            muxes.setdefault((r['sx'], r['sy'], 2), {})['amx_sel'] = 1
+        elif rt == 'RAM128X1S':
+            muxes.setdefault((r['sx'], r['sy'], 1), {})['amx_sel'] = 1
+        elif rt == 'RAM64X1D':
+            muxes.setdefault((r['sx'], r['sy'], 0), {})['amx_sel'] = 1
+            muxes.setdefault((r['sx'], r['sy'], 2), {})['amx_sel'] = 1
     placement['slice_muxes'] = [dict(sx=sx, sy=sy, site_type='L0', slice=sl, **{'oaq_sel': 2, **m}) for (sx, sy, sl), m in muxes.items()]
     for iob in placement['iobs']:
         branch = re.search('D0B(\\d+)N', iob['pad_in_sm'])
@@ -87,11 +100,16 @@ def main():
         from_lut = any(drivers)
         from_lut ^= any(((int(m[1]), int(m[2]), int(m[4]), 'OXQ' if m[3] else 'XQ') in setting for m in (re.fullmatch('X(\\d+)Y(\\d+)/(O?)FFQ(\\d)', src) for src, _dst, _kind in net['pips']) if m))
         for dst in list(parent):
-            m = re.fullmatch('X(\\d+)Y(\\d+)/LUTI(\\d)_(\\d)', dst)
+            m = re.fullmatch('X(\\d+)Y(\\d+)/(?:LUT|RAM)I(\\d)_(\\d)', dst)
             if m:
                 checked.append(dst)
                 x, y, slice_, k = (int(v) for v in m.groups())
-                if (from_lut + (k == 4) + u13_hops(parent, dst)) % 2:
+                parity = (from_lut + (k == 4) + u13_hops(parent, dst)) % 2
+                if (x, y) in rams_at:
+                    rams_at[x, y]['xor'][slice_][k] = parity
+                    if parity:
+                        compensated.append(dst)
+                elif parity:
                     lut = luts_at[x, y, slice_]
                     n = max((i for i, pin in enumerate(lut['pins']) if pin >= 0)) + 1
                     for half in ('init', 'init_lower'):
@@ -103,6 +121,10 @@ def main():
                             flipped |= (init >> (i ^ 1 << k) & 1) << i
                         lut[half] = flipped
                     compensated.append(dst)
+            elif re.fullmatch('X\\d+Y\\d+/RAM_WE', dst):
+                checked.append(dst)
+                x, y = (int(v) for v in re.fullmatch('X(\\d+)Y(\\d+)/RAM_WE', dst).groups())
+                rams_at[x, y]['we_pol'] = (from_lut + u13_hops(parent, dst) + 1) % 2
             elif re.fullmatch('X\\d+Y\\d+/O?FFD\\d', dst):
                 checked.append(dst)
             elif re.fullmatch('X\\d+Y\\d+/(CE|SR|XI\\d)', dst):
@@ -114,6 +136,9 @@ def main():
                 lut['init'] ^= (1 << (1 << n)) - 1 if n else (1 << 64) - 1
                 compensated.append(dst)
     tile_of = {(s['sx'], s['sy']): xy for xy, s in site.items()}
+    for r in placement.get('rams', []):
+        x, y = tile_of[r['sx'], r['sy']]
+        r['xi_inverted'] = [control.get(f'X{x}Y{y}/XI{sl}', 0) for sl in range(4)]
     for ff in placement['ffs']:
         if ff['slot'] == 'OXQ' and ff['oaq_sel'] == 2:
             x, y = tile_of[ff['sx'], ff['sy']]

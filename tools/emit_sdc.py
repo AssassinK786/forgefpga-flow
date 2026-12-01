@@ -25,6 +25,102 @@ class UnsupportedBackendFeature(RuntimeError):
 def warn(msg):
     print(f'WARNING: {msg}', file=sys.stderr)
 
+_DISTRAM_SPECS = {
+    'RAM32X1S':  (1, 0, (3,),          {3: 0}),
+    'RAM64X1S':  (2, 0, (2, 3),        {2: 0, 3: 1}),
+    'RAM128X1S': (3, 0, (0, 1, 2, 3),  {0: 0, 1: 1, 2: 2, 3: 3}),
+    'RAM32X1D':  (1, 8, (2, 3),        {2: 0, 3: 0}),
+    'RAM64X1D':  (2, 4, (0, 1, 2, 3),  {0: 0, 1: 1, 2: 0, 3: 1}),
+}
+_LUT_ON_BITS = (
+    ((0, 0, 6, 25), (0, 1, 10, 22)),
+    ((1, 0, 6, 25), (1, 1, 10, 22)),
+    ((1, 2, 6, 25), (1, 1, 10, 29)),
+    ((0, 2, 6, 25), (0, 1, 10, 29)),
+)
+_RAM_XOR_TILE = ((0, 0), (1, 0), (1, 2), (0, 2))
+
+
+def emit_distram_rbb(f, prefix, rbb_x, rbb_y, ram, lands, clock_sources):
+    rt = ram['ram_type']
+    if rt not in _DISTRAM_SPECS:
+        raise UnsupportedBackendFeature(f'{prefix}: unsupported distributed RAM type {rt!r}')
+    if rbb_y not in (6, 8, 22, 24):
+        raise UnsupportedBackendFeature(f'{prefix}: distributed RAM {rt} placed on non-memory row {rbb_y}')
+    ram_mode, lut_ipt_sel, active, init_slices = _DISTRAM_SPECS[rt]
+    sx, sy = int(ram['sx']), int(ram['sy'])
+    m5_pins = ram['m5_pins']
+    xi_pins = ram['xi_pins']
+    xi_inv = ram.get('xi_inverted', [0, 0, 0, 0])
+
+    def ch_mask(pin):
+        return 1 << lands[sx, sy, pin] if pin >= 0 else 1
+
+    for sl in range(4):
+        letter = SLICE_LETTER[sl]
+        emit_mux_sel(f, prefix, f'MUX_{letter}5', ch_mask(m5_pins[sl]), 4)
+        if rt == 'RAM64X1S' and sl in (2, 3):
+            m6 = ch_mask(xi_pins[2])
+        elif rt == 'RAM128X1S':
+            m6 = ch_mask(xi_pins[2])
+        elif rt == 'RAM64X1D':
+            m6 = ch_mask(xi_pins[0] if sl in (0, 1) else xi_pins[2])
+        else:
+            m6 = 1
+        emit_mux_sel(f, prefix, f'MUX_{letter}6', m6, 4)
+        f.write(f'set_case_analysis 0 {prefix}/{letter}6_TIE\n')
+        if xi_pins[sl] >= 0:
+            emit_mux_sel_with_xor(f, prefix, f'MUX_{letter}I', 1 << lands[sx, sy, xi_pins[sl]], int(xi_inv[sl]), 5)
+        else:
+            emit_mux_sel_with_xor(f, prefix, f'MUX_{letter}I', 16, 1, 5)
+
+    emit_mux_sel_with_xor(f, prefix, 'MUX_CE', 16, 0, 5)
+    f.write(f'set_case_analysis 0 {prefix}/MUX_CE/CIN\n')
+    emit_mux_sel_with_xor(f, prefix, 'MUX_SR', 1, 1, 5)
+    f.write(f'set_case_analysis 0 {prefix}/QasyncSRen\n')
+    f.write(f'set_case_analysis 0 {prefix}/OQasyncSRen\n')
+
+    init_raw = ram.get('init', 0)
+    init_val = int(init_raw, 0) if isinstance(init_raw, str) else int(init_raw)
+    for sl in range(4):
+        if sl in init_slices:
+            chunk = ((init_val >> (32 * init_slices[sl])) & 0xFFFFFFFF) << 32
+        else:
+            chunk = 0
+        for bit in range(64):
+            bc_idx = (3 - sl) * 64 + bit
+            f.write(f'set_case_analysis {chunk >> bit & 1} {prefix}/BC[{bc_idx}]\n')
+
+    we_sel = lands[sx, sy, ram['we_pin']]
+    for bit in range(3):
+        f.write(f'set_case_analysis {we_sel >> bit & 1} {prefix}/WE_SEL[{bit}]\n')
+    for bit in range(5):
+        f.write(f'set_case_analysis {lut_ipt_sel >> bit & 1} {prefix}/LUT_IPT_SEL[{bit}]\n')
+
+    clk_sel = int(ram.get('clk_domain', 0))
+    if clk_sel == 1 and 1 not in clock_sources:
+        raise UnsupportedBackendFeature(f'{prefix}: Clock_1 selected but no dedicated N1 clock source is constrained')
+    f.write(f'set_case_analysis {clk_sel} {prefix}/CLK_SEL\n')
+
+    # Direct RBB6M configuration bits (RAM_MODE, LUT_ON, WE_TIE, !WE_TIE, WEpol, XOR[4:0])
+    emit_direct_nvm_bit(f, *_word_bit(rbb_y, rbb_x + 1, 4, 30), ram_mode & 1)
+    emit_direct_nvm_bit(f, *_word_bit(rbb_y, rbb_x + 1, 4, 31), (ram_mode >> 1) & 1)
+    for sl in range(4):
+        lut_on = 0 if sl in active else 1
+        for dx, dy, bl, wl in _LUT_ON_BITS[sl]:
+            emit_direct_nvm_bit(f, *_word_bit(rbb_y + dx, rbb_x + dy, bl, wl), lut_on)
+    emit_direct_nvm_bit(f, *_word_bit(rbb_y + 1, rbb_x + 1, 4, 30), 1)
+    emit_direct_nvm_bit(f, *_word_bit(rbb_y + 1, rbb_x + 0, 9, 29), 0)
+    emit_direct_nvm_bit(f, *_word_bit(rbb_y + 1, rbb_x + 0, 10, 30), 0)
+    emit_direct_nvm_bit(f, *_word_bit(rbb_y + 1, rbb_x + 1, 4, 29), int(ram.get('we_pol', 1)))
+    xor_mat = ram.get('xor', [[0] * 5 for _ in range(4)])
+    for sl in range(4):
+        dx, dy = _RAM_XOR_TILE[sl]
+        for k in range(5):
+            val = int(xor_mat[sl][k]) if sl in active else 0
+            emit_direct_nvm_bit(f, *_word_bit(rbb_y + dx, rbb_x + dy, 4, 26 + k), val)
+
+
 def is_sitewide_ram32x1d(ram):
     return ram.get('ram_type') == 'RAM32X1D' and ram.get('layout') == 'rbb6m_single'
 
@@ -239,26 +335,29 @@ def derive_edge_iob_output_muxes(iob):
     if data_branch < 0:
         raise UnsupportedBackendFeature(f'IOB at ({gx},{gy}) has no pad_in_d0_branch in placement')
     oe_branch = int(iob.get('oe_d0_branch', -1)) if iob.get('oe_net') else -1
-    if oe_branch >= 0 and gx != 31:
-        raise UnsupportedBackendFeature(f'a driven enable on pad ({gx},{gy}) is RE-backed on row 31 only')
     shared = 1 << min(set(range(4)) - {data_branch, oe_branch})
     return (1 << data_branch, 1 << oe_branch if oe_branch >= 0 else shared, shared)
 
 def derive_edge_iob_output_nvm_bits(iob):
     key = (int(iob.get('gx', -1)), int(iob.get('gy', -1)))
     gx, gy = key
-    net = iob.get('net', '')
     tiles = _EAST_PAD_ENABLE_TILE if gx == 31 else _WEST_PAD_TILE if gx == 0 and gy != 25 else {}
     if gy in tiles:
         et, ebl = tiles[gy]
         shared = derive_edge_iob_output_muxes(iob)[2]
-        if shared not in (1, 2):
-            raise UnsupportedBackendFeature(f'output at ({gx},{gy}): data and enable on A and B')
         shift = int(gx % 3 == 1)
-        lane4 = [(13 + shift, 0)] if shared == 1 else [(21 + shift, 1), (30, 0)]
-        if gx == 0 and shared != 1:
-            lane4.append((13, 0))
-        return [(*_word_bit(gy, gx, 7, 1), int(bool(iob.get('oe_net')))), (*_word_bit(gy, gx, 8, 1), 1), (*_word_bit(gy, gx, 4, 26), int(iob['domain'])), (*_word_bit(et, gx, ebl, 25), 0)] + [(*_word_bit(et, gx, ebl, wl), v) for wl, v in lane4]
+        driven_oe = bool(iob.get('oe_net'))
+        if driven_oe:
+            # O1 is driven by a pad-only LUT (non-inverting wl=13+shift=1, template default).
+            # SR and CE rest on `shared`: branches A(1)/C(4) match template; B(2)/D(8) invert.
+            lane4 = [(21 + shift, 1), (30, 0)] if shared in (2, 8) else []
+        else:
+            if shared not in (1, 2):
+                raise UnsupportedBackendFeature(f'output at ({gx},{gy}): unexpected idle branch {shared}')
+            lane4 = [(13 + shift, 0)] if shared == 1 else [(21 + shift, 1), (30, 0)]
+            if gx == 0 and shared != 1:
+                lane4.append((13, 0))
+        return [(*_word_bit(gy, gx, 7, 1), int(driven_oe)), (*_word_bit(gy, gx, 8, 1), 1), (*_word_bit(gy, gx, 4, 26), int(iob['domain'])), (*_word_bit(et, gx, ebl, 25), 0)] + [(*_word_bit(et, gx, ebl, wl), v) for wl, v in lane4]
     if gx == 31:
         raise UnsupportedBackendFeature(f'east-edge output at (31,{gy}) is not RE-backed (GPIO8-18 are)')
     return _OSC_CTRL_EN_BITS if key == (0, 25) else []
@@ -349,7 +448,10 @@ def emit_sdc(placement, out_file):
             used_rbbs[key]['offs' if ff.get('slot') == 'OXQ' else 'ffs'][ff['slice']] = ff
         for ram in placement.get('rams', []):
             key = ensure_rbb(ram['sx'], ram['sy'], ram.get('site_type', 'L0'))
-            used_rbbs[key]['rams'][ram['slice']] = ram
+            if 'slice' in ram:
+                used_rbbs[key]['rams'][ram['slice']] = ram
+            else:
+                used_rbbs[key]['distram'] = ram
         carries = {}
         for c in placement.get('carries', []):
             carries.setdefault(ensure_rbb(c['sx'], c['sy']), {})[c['slice']] = c
@@ -405,6 +507,24 @@ def emit_sdc(placement, out_file):
         MEMORY_CLB_ROWS = {6, 8, 22, 24}
         for rbb_x, rbb_y in sorted(used_rbbs.keys()):
             prefix = f'TILE_00/RBB_{rbb_x}_{rbb_y}'
+            distram = used_rbbs[rbb_x, rbb_y].get('distram')
+            if distram is not None:
+                emit_distram_rbb(f, prefix, rbb_x, rbb_y, distram, placement.get('control_lands', {}), clock_sources)
+                sm_entries = slice_muxes_by_rbb.get((rbb_x, rbb_y), {})
+                for sl in range(4):
+                    entry = sm_entries.get(sl, {})
+                    letter = SLICE_LETTER[sl]
+                    oaq_sel = int(entry.get('oaq_sel', 2))
+                    amx_sel = int(entry.get('amx_sel', 1 if sl == 3 else 2))
+                    aq1_sel = int(entry.get('aq1_sel', 16 if sl == 3 else 32))
+                    for name, value, nbits in (('OAQ_SEL', oaq_sel, 3), ('AMX_SEL', amx_sel, 4 if sl == 3 else 5), ('AQ1_SEL', aq1_sel, 5 if sl == 3 else 6)):
+                        for fb in range(nbits):
+                            f.write(f'set_case_analysis {value >> fb & 1} {prefix}/{name}_{letter}[{fb}]\n')
+                for k in range(2):
+                    f.write(f'set_case_analysis 0 {prefix}/CIN_SEL[{k}]\n')
+                if rbb_x % 6 == 1:
+                    emit_direct_nvm_bit(f, *_word_bit(rbb_y + 1, rbb_x + 1, 10, 31), 0)
+                continue
             lut_slices = used_rbbs[rbb_x, rbb_y]['luts']
             ff_slices = used_rbbs[rbb_x, rbb_y]['ffs']
             off_slices = used_rbbs[rbb_x, rbb_y]['offs']
@@ -617,6 +737,23 @@ def emit_sdc(placement, out_file):
         for block, reg in (('N', 320), ('S', 321)):
             if block in placement.get('brams', ''):
                 f.write(f'set_case_analysis 0 TILE_00/HEADER_{reg}\n')
+        for cfg in placement.get('gpio_config', []):
+            g = int(cfg['gpio'])
+            if not 0 <= g <= 18:
+                raise UnsupportedBackendFeature(f'gpio_config: invalid GPIO index {g}')
+            base = 224 + 4 * g
+            pullup = int(cfg.get('pullup', -1))
+            if pullup >= 0:
+                if pullup not in (0, 1, 2):
+                    raise UnsupportedBackendFeature(f'GPIO{g}: unsupported pullup mode {pullup}')
+                f.write(f'set_case_analysis {int(pullup == 2)} TILE_00/HEADER_{base}\n')
+                f.write(f'set_case_analysis {int(pullup >= 1)} TILE_00/HEADER_{base + 1}\n')
+            open_drain = int(cfg.get('open_drain', -1))
+            if open_drain >= 0:
+                f.write(f'set_case_analysis {int(bool(open_drain))} TILE_00/HEADER_{base + 2}\n')
+            drive = int(cfg.get('drive', -1))
+            if drive >= 0:
+                f.write(f'set_case_analysis {int(bool(drive))} TILE_00/HEADER_{base + 3}\n')
         for iob in placement.get('iobs', []):
             gx = int(iob.get('gx', -1))
             gy = int(iob.get('gy', -1))
@@ -653,7 +790,8 @@ def land_on_lut_inputs(placement, routed):
     lands = {(sx, sy, pin): pin - pin % 6 + k for sx, sy, pin, k in routed if pin < 100}
     placement['control_lands'] = {(sx, sy, pin - 100): k for sx, sy, pin, k in routed if pin >= 100}
     for cell in placement['luts'] + placement.get('rams', []):
-        cell['pins'] = [lands.get((cell['sx'], cell['sy'], p), p) if p >= 0 else p for p in cell['pins']]
+        if 'pins' in cell:
+            cell['pins'] = [lands.get((cell['sx'], cell['sy'], p), p) if p >= 0 else p for p in cell['pins']]
 
 def main():
     parser = argparse.ArgumentParser(description='Convert nextpnr placement to SDC')
