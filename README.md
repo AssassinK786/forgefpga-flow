@@ -6,8 +6,8 @@ bitstream tools, from Verilog to the SPI bitstream a board loads.
     git clone --recurse-submodules https://github.com/Project-Inkwell/forgefpga-flow
     ./forgefpga-flow/flow.sh <top> <pins.pcf> <out dir> <source.v>...
 
-`flow.sh` runs in podman or docker, whichever is installed (podman if both;
-`ENGINE=docker` picks docker). It builds the toolchain's container image the first
+`flow.sh` runs in podman or docker, whichever is installed (podman is used by default;
+`ENGINE=docker` selects docker instead). It builds the toolchain's container image the first
 time, and again when nextpnr, db or the `Containerfile` change, then writes
 `<out dir>/bitstream_spi.bin`.
 
