@@ -2,10 +2,20 @@
 set -euo pipefail
 
 [[ $# -ge 4 ]] || { echo "usage: $0 <top> <pins> <out dir> <source>..." >&2; exit 1; }
-REPO=$(cd "$(dirname "$0")" && pwd -P)
+# The absolute path of an existing file or folder, symlinks resolved. Not realpath: it differs between
+# systems (macOS's has no -m, for one).
+abspath() {
+    local p=$1 t
+    while [[ -L $p ]]; do t=$(readlink "$p"); [[ $t == /* ]] && p=$t || p=$(dirname "$p")/$t; done
+    if [[ -d $p ]]; then (CDPATH= cd -- "$p" && pwd -P)
+    else printf '%s/%s\n' "$(CDPATH= cd -- "$(dirname "$p")" && pwd -P)" "$(basename "$p")"; fi
+}
+REPO=$(dirname "$(abspath "$0")")
 TOP=$1
-PINS=$(realpath "$2")
-OUT=$(realpath -m "$3")
+[[ -f $2 ]] || { echo "$2: no such file" >&2; exit 1; }
+PINS=$(abspath "$2")
+mkdir -p "$3"
+OUT=$(abspath "$3")
 shift 3
 ENGINE=${ENGINE:-podman}
 # Paths go into the FLOW script quoted (%q for the shell, "..." for Yosys), so folders with spaces work.
@@ -26,7 +36,7 @@ YSRCS=""
 MOUNTS=(-v "$(dirname "$PINS"):$(dirname "$PINS"):ro")
 for src in "$@"; do
     [[ -f $src ]] || { echo "$src: no such file" >&2; exit 1; }
-    src=$(realpath "$src")
+    src=$(abspath "$src")
     YSRCS+="\"$(ypath "$src")\" "
     MOUNTS+=(-v "$(dirname "$src"):$(dirname "$src"):ro")
 done
