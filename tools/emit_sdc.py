@@ -121,46 +121,6 @@ def emit_distram_rbb(f, prefix, rbb_x, rbb_y, ram, lands, clock_sources):
             emit_direct_nvm_bit(f, *_word_bit(rbb_y + dx, rbb_x + dy, 4, 26 + k), val)
 
 
-def is_sitewide_ram32x1d(ram):
-    return ram.get('ram_type') == 'RAM32X1D' and ram.get('layout') == 'rbb6m_single'
-
-def is_native_ram32m_half(ram):
-    return ram.get('ram_type') == 'RAM32M' and ram.get('layout') == 'ram32m_native_half'
-
-def emit_sitewide_ram32x1d_muxes(f, prefix):
-    emit_mux_sel(f, prefix, 'MUX_A5', 2, 4)
-    emit_mux_sel(f, prefix, 'MUX_B5', 2, 4)
-    emit_mux_sel(f, prefix, 'MUX_C5', 4, 4)
-    emit_mux_sel(f, prefix, 'MUX_D5', 1, 4)
-    for letter in SLICE_LETTER:
-        emit_mux_sel(f, prefix, f'MUX_{letter}6', 1, 4)
-    emit_mux_sel_with_xor(f, prefix, 'MUX_AI', 16, 1, 5)
-    emit_mux_sel_with_xor(f, prefix, 'MUX_BI', 16, 1, 5)
-    emit_mux_sel_with_xor(f, prefix, 'MUX_CI', 2, 0, 5)
-    emit_mux_sel_with_xor(f, prefix, 'MUX_DI', 2, 0, 5)
-    emit_mux_sel_with_xor(f, prefix, 'MUX_CE', 1, 0, 5)
-    emit_mux_sel_with_xor(f, prefix, 'MUX_SR', 1, 0, 5)
-
-def derive_ram32x1d_bc(ram, lut_slices):
-    bc = 0
-    for sl in (0, 1):
-        lut = lut_slices.get(sl)
-        if lut is not None:
-            perm, _, _ = assign_pins(sl, lut['pins'])
-            chunk = permute_init(lut['init'], perm)
-        else:
-            chunk = 4294967295 << 32
-        bc |= chunk << 128 + (1 - sl) * 64
-    init = int(ram.get('init', 0)) & 4294967295
-    ram_init_chunk = 0
-    if init & 1:
-        ram_init_chunk |= 1431655765
-    if init & 2:
-        ram_init_chunk |= 2863311530
-    bc |= ram_init_chunk << 32
-    bc |= ram_init_chunk << 96
-    return bc
-SITEWIDE_RAM32X1D_LUT_IPT_SEL = 8
 _CLOCK_MUX_DEFAULTS = {8: [0, 0, 0, 0], 9: [0, 1, 1, 0]}
 _CLOCK_SOURCE_MUX_BITS = {('W0', 0): (8, [0, 0, 0, 0]), ('W0', 1): (9, [0, 0, 0, 0]), ('W1', 0): (8, [1, 0, 0, 0]), ('N0', 0): (8, [0, 0, 1, 0]), ('N1', 1): (9, [1, 0, 1, 0]), ('E0', 1): (9, [0, 1, 1, 0]), ('E1', 1): (9, [1, 1, 1, 0])}
 _CLOCK_INPUT_CODE = {token: bits for (token, _), (_, bits) in _CLOCK_SOURCE_MUX_BITS.items()}
@@ -170,63 +130,6 @@ _EAST_PAD_ENABLE_TILE = {4: (4, 9), 5: (5, 9), 6: (6, 9), 8: (8, 9), 9: (8, 10),
 
 def _word_bit(x, y, bl, wl):
     return coords.trace_to_word_bit(x, y, bl, wl)
-_SITEWIDE_RAM32X1D_WE_BY_WA_INDEX = {0: 3, 1: 2, 2: 1, 3: 3, 4: 1}
-_SITEWIDE_RAM32X1D_WE_BY_DPRA_INDEX = {3: 1}
-_SITEWIDE_RAM32X1D_WE_BY_INDEPENDENT_PIN = {23: 1, 6: 2, 9: 3}
-
-def derive_sitewide_ram32x1d_we_sel(ram):
-    we_net = ram.get('we_net', '')
-    if not we_net:
-        return 1
-    d_net = ram.get('d_net', '')
-    if d_net and d_net == we_net:
-        return 0
-    for idx, net in enumerate(ram.get('wa_nets', [])):
-        if net and net == we_net:
-            value = _SITEWIDE_RAM32X1D_WE_BY_WA_INDEX.get(idx)
-            if value is None:
-                raise UnsupportedBackendFeature(f'site-wide RAM32X1D WE alias on WA{idx} is not yet modeled')
-            return value
-    for idx, net in enumerate(ram.get('dpra_nets', [])):
-        if net and net == we_net:
-            value = _SITEWIDE_RAM32X1D_WE_BY_DPRA_INDEX.get(idx)
-            if value is None:
-                raise UnsupportedBackendFeature(f'site-wide RAM32X1D WE alias on DPRA{idx} is not yet modeled')
-            return value
-    we_pin = ram.get('we_pin', -1)
-    value = _SITEWIDE_RAM32X1D_WE_BY_INDEPENDENT_PIN.get(we_pin)
-    if value is None:
-        raise UnsupportedBackendFeature(f'site-wide RAM32X1D independent WE on site pin {we_pin} is not yet modeled')
-    return value
-
-def derive_sitewide_ram32x1d_lut_ipt_sel(ram):
-    del ram
-    return SITEWIDE_RAM32X1D_LUT_IPT_SEL
-
-def derive_sitewide_ram32x1d_clk_sel(ram):
-    domain = int(ram.get('clk_domain', 0))
-    if domain not in (0, 1):
-        raise UnsupportedBackendFeature(f'site-wide RAM32X1D uses unsupported clock domain {domain}')
-    return domain
-
-def validate_sitewide_ram32x1d(ram, prefix):
-    init = int(ram.get('init', 0)) & 4294967295
-    if init & ~3:
-        raise UnsupportedBackendFeature(f'{prefix}: site-wide RAM32X1D INIT=0x{init:08X} uses INIT[31:2], but the vendor-observed single-RBB mode only preserves INIT[1:0]')
-
-def validate_native_ram32m_site(ram_slices, lut_slices, ff_slices, prefix):
-    if len(ram_slices) != 4:
-        raise UnsupportedBackendFeature(f'{prefix}: native RAM32M half must occupy all four slice RAM bels')
-    if lut_slices:
-        raise UnsupportedBackendFeature(f'{prefix}: native RAM32M half cannot share its RBB with LUT cells')
-    if ff_slices:
-        raise UnsupportedBackendFeature(f'{prefix}: native RAM32M half cannot share its RBB with FF cells')
-    groups = {ram.get('ram32m_group', '') for ram in ram_slices.values()}
-    if len(groups) != 1 or '' in groups:
-        raise UnsupportedBackendFeature(f'{prefix}: native RAM32M half has inconsistent grouping metadata')
-    bitplanes = {int(ram.get('ram32m_bitplane', -1)) for ram in ram_slices.values()}
-    if len(bitplanes) != 1 or next(iter(bitplanes)) not in (0, 1):
-        raise UnsupportedBackendFeature(f'{prefix}: native RAM32M half has inconsistent bitplane metadata')
 
 def permute_init(init, perm):
     new_init = 0
@@ -432,7 +335,7 @@ def emit_sdc(placement, out_file):
             rbb_x, rbb_y = site_to_rbb(sx, sy, site_type)
             key = (rbb_x, rbb_y)
             if key not in used_rbbs:
-                used_rbbs[key] = {'luts': {}, 'ffs': {}, 'offs': {}, 'rams': {}}
+                used_rbbs[key] = {'luts': {}, 'ffs': {}, 'offs': {}, 'distram': None}
             return key
 
         def _is_constant_driver_lut(lut):
@@ -448,10 +351,7 @@ def emit_sdc(placement, out_file):
             used_rbbs[key]['offs' if ff.get('slot') == 'OXQ' else 'ffs'][ff['slice']] = ff
         for ram in placement.get('rams', []):
             key = ensure_rbb(ram['sx'], ram['sy'], ram.get('site_type', 'L0'))
-            if 'slice' in ram:
-                used_rbbs[key]['rams'][ram['slice']] = ram
-            else:
-                used_rbbs[key]['distram'] = ram
+            used_rbbs[key]['distram'] = ram
         carries = {}
         for c in placement.get('carries', []):
             carries.setdefault(ensure_rbb(c['sx'], c['sy']), {})[c['slice']] = c
@@ -465,27 +365,6 @@ def emit_sdc(placement, out_file):
             site_type = entry.get('site_type', 'L0')
             rx, ry = site_to_rbb(sx, sy, site_type)
             slice_muxes_by_rbb.setdefault((rx, ry), {})[int(entry['slice'])] = entry
-        native_ram32m_groups = {}
-        for ram in placement.get('rams', []):
-            if not is_native_ram32m_half(ram):
-                continue
-            group = ram.get('ram32m_group', '')
-            native_ram32m_groups.setdefault(group, []).append(ram)
-        for group, rams in native_ram32m_groups.items():
-            if not group:
-                raise UnsupportedBackendFeature('native RAM32M placement is missing ram32m_group metadata')
-            if len(rams) != 8:
-                raise UnsupportedBackendFeature(f'RAM32M group {group!r} exports {len(rams)} slice cells, expected 8')
-            coords_by_bitplane = {}
-            for bitplane in (0, 1):
-                halves = {(int(r['sx']), int(r['sy'])) for r in rams if int(r.get('ram32m_bitplane', -1)) == bitplane}
-                if len(halves) != 1:
-                    raise UnsupportedBackendFeature(f'RAM32M group {group!r} does not collapse to one site per bitplane')
-                coords_by_bitplane[bitplane] = next(iter(halves))
-            sx0, sy0 = coords_by_bitplane[0]
-            sx1, sy1 = coords_by_bitplane[1]
-            if sx0 != sx1 or sy1 != sy0 + 1:
-                raise UnsupportedBackendFeature(f'RAM32M group {group!r} is not placed as adjacent horizontal L1 halves')
         mux_bits = {mux_idx: [0, 1, 1, 0] for mux_idx in range(10)}
         mux_bits[8] = _CLOCK_MUX_DEFAULTS[8][:]
         mux_bits[9] = _CLOCK_MUX_DEFAULTS[9][:]
@@ -507,68 +386,26 @@ def emit_sdc(placement, out_file):
         MEMORY_CLB_ROWS = {6, 8, 22, 24}
         for rbb_x, rbb_y in sorted(used_rbbs.keys()):
             prefix = f'TILE_00/RBB_{rbb_x}_{rbb_y}'
-            distram = used_rbbs[rbb_x, rbb_y].get('distram')
+            distram = used_rbbs[rbb_x, rbb_y]['distram']
             if distram is not None:
                 emit_distram_rbb(f, prefix, rbb_x, rbb_y, distram, placement.get('control_lands', {}), clock_sources)
-                sm_entries = slice_muxes_by_rbb.get((rbb_x, rbb_y), {})
-                for sl in range(4):
-                    entry = sm_entries.get(sl, {})
-                    letter = SLICE_LETTER[sl]
-                    oaq_sel = int(entry.get('oaq_sel', 2))
-                    amx_sel = int(entry.get('amx_sel', 1 if sl == 3 else 2))
-                    aq1_sel = int(entry.get('aq1_sel', 16 if sl == 3 else 32))
-                    for name, value, nbits in (('OAQ_SEL', oaq_sel, 3), ('AMX_SEL', amx_sel, 4 if sl == 3 else 5), ('AQ1_SEL', aq1_sel, 5 if sl == 3 else 6)):
-                        for fb in range(nbits):
-                            f.write(f'set_case_analysis {value >> fb & 1} {prefix}/{name}_{letter}[{fb}]\n')
-                for k in range(2):
-                    f.write(f'set_case_analysis 0 {prefix}/CIN_SEL[{k}]\n')
-                if rbb_x % 6 == 1:
-                    emit_direct_nvm_bit(f, *_word_bit(rbb_y + 1, rbb_x + 1, 10, 31), 0)
-                continue
-            lut_slices = used_rbbs[rbb_x, rbb_y]['luts']
-            ff_slices = used_rbbs[rbb_x, rbb_y]['ffs']
-            off_slices = used_rbbs[rbb_x, rbb_y]['offs']
-            site_ffs = list(ff_slices.values()) + list(off_slices.values())
-            ram_slices = used_rbbs[rbb_x, rbb_y]['rams']
-            is_memory_clb = rbb_y in MEMORY_CLB_ROWS
-            sitewide_rams = [ram for ram in ram_slices.values() if is_sitewide_ram32x1d(ram)]
-            sitewide_ram = sitewide_rams[0] if sitewide_rams else None
-            native_ram32m_rams = [ram for ram in ram_slices.values() if is_native_ram32m_half(ram)]
-            if len(sitewide_rams) > 1:
-                raise UnsupportedBackendFeature(f'{prefix}: multiple site-wide RAM32X1D placements in one RBB are not legal')
-            if sitewide_ram is not None and len(ram_slices) != 1:
-                raise UnsupportedBackendFeature(f'{prefix}: mixed site-wide RAM32X1D and slice-local RAM/SRL placement is not supported')
-            if sitewide_ram is not None and any((sl not in (0, 1) for sl in lut_slices)):
-                raise UnsupportedBackendFeature(f'{prefix}: site-wide RAM32X1D only supports colocated helper LUTs on slices A/B')
-            if sitewide_ram is not None and ff_slices:
-                raise UnsupportedBackendFeature(f'{prefix}: site-wide RAM32X1D unexpectedly shares an RBB with FF cells')
-            if sitewide_ram is not None:
-                validate_sitewide_ram32x1d(sitewide_ram, prefix)
-            if native_ram32m_rams:
-                if len(native_ram32m_rams) != len(ram_slices):
-                    raise UnsupportedBackendFeature(f'{prefix}: native RAM32M half cannot mix with other RAM/SRL placements')
-                validate_native_ram32m_site(ram_slices, lut_slices, ff_slices, prefix)
-            for ff in site_ffs:
-                validate_ff(ff, prefix)
-            sr_xor = 1
-            if sitewide_ram is not None:
-                emit_sitewide_ram32x1d_muxes(f, prefix)
             else:
+                lut_slices = used_rbbs[rbb_x, rbb_y]['luts']
+                ff_slices = used_rbbs[rbb_x, rbb_y]['ffs']
+                off_slices = used_rbbs[rbb_x, rbb_y]['offs']
+                site_ffs = list(ff_slices.values()) + list(off_slices.values())
+                is_memory_clb = rbb_y in MEMORY_CLB_ROWS
+                for ff in site_ffs:
+                    validate_ff(ff, prefix)
+                sr_xor = 1
+                lands = placement.get('control_lands', {})
                 for sl in range(4):
                     letter = SLICE_LETTER[sl]
                     lut = lut_slices.get(sl)
-                    ram = ram_slices.get(sl)
-                    is_carry = lut is not None and lut.get('carry_mode', False)
-                    if ram is not None:
-                        pins = ram['pins']
-                        init = ram['init']
-                        perm, mux5_pin, mux6_pin = assign_pins(sl, pins)
-                        new_init = permute_init(init, perm)
-                    elif lut is not None:
+                    if lut is not None:
                         pins = lut['pins']
                         init = lut['init']
                         perm, mux5_pin, mux6_pin = assign_pins(sl, pins)
-                        new_init = permute_init(init, perm)
                         if 'init_lower' in lut:
                             if mux6_pin >= 0:
                                 raise UnsupportedBackendFeature(f"{prefix}: slice {letter}'s two LUTs take six inputs")
@@ -576,19 +413,14 @@ def emit_sdc(placement, out_file):
                     else:
                         mux5_pin = -1
                         mux6_pin = -1
-                        new_init = 0
-                    cell = ram if ram is not None else lut
-                    lands = placement.get('control_lands', {})
                     if mux5_pin >= 0:
-                        mux5_pin = 1 << lands[cell['sx'], cell['sy'], mux5_pin]
+                        mux5_pin = 1 << lands[lut['sx'], lut['sy'], mux5_pin]
                     if mux6_pin >= 0:
-                        mux6_pin = 1 << lands[cell['sx'], cell['sy'], mux6_pin]
-                    mux5_val = mux5_pin if mux5_pin >= 0 else 1
-                    emit_mux_sel(f, prefix, f'MUX_{letter}5', mux5_val, 4)
-                    mux6_val = mux6_pin if mux6_pin >= 0 else 1
-                    emit_mux_sel(f, prefix, f'MUX_{letter}6', mux6_val, 4)
+                        mux6_pin = 1 << lands[lut['sx'], lut['sy'], mux6_pin]
+                    emit_mux_sel(f, prefix, f'MUX_{letter}5', mux5_pin if mux5_pin >= 0 else 1, 4)
+                    emit_mux_sel(f, prefix, f'MUX_{letter}6', mux6_pin if mux6_pin >= 0 else 1, 4)
                     is_carry_co = lut is not None and lut.get('carry_co_output', False)
-                    xor_val = 0 if is_carry_co or ram is not None else 1
+                    xor_val = 0 if is_carry_co else 1
                     ff = ff_slices.get(sl)
                     ff_d_pin = ff.get('d_pin', -1) if ff is not None else -1
                     off = off_slices.get(sl)
@@ -602,7 +434,7 @@ def emit_sdc(placement, out_file):
                     if muxf is not None:
                         if ff_d_pin >= 0 or carry is not None:
                             raise UnsupportedBackendFeature(f'{prefix}: slice {letter} needs XI for a wide mux and more')
-                        mux_i_pin = 1 << placement['control_lands'][muxf['sx'], muxf['sy'], muxf['sel_pin']]
+                        mux_i_pin = 1 << lands[muxf['sx'], muxf['sy'], muxf['sel_pin']]
                         xor_val = muxf.get('sel_inverted', 0)
                     elif carry is not None:
                         if ff_d_pin >= 0:
@@ -610,22 +442,20 @@ def emit_sdc(placement, out_file):
                         if carry['di'] >= 0:
                             xor_val = 1 - carry['di']
                         else:
-                            mux_i_pin = 1 << placement['control_lands'][carry['sx'], carry['sy'], carry['di_pin']]
+                            mux_i_pin = 1 << lands[carry['sx'], carry['sy'], carry['di_pin']]
                             xor_val = carry.get('di_inverted', 0)
                     elif ff_d_pin >= 0:
-                        mux_i_pin = 1 << placement['control_lands'][ff['sx'], ff['sy'], ff_d_pin]
+                        mux_i_pin = 1 << lands[ff['sx'], ff['sy'], ff_d_pin]
                         xor_val = ff.get('d_inverted', 0)
                     emit_mux_sel_with_xor(f, prefix, f'MUX_{letter}I', mux_i_pin, xor_val, 5)
-            if sitewide_ram is None:
                 ce_pin = resolve_shared_ff_control(site_ffs, prefix, 'ce_pin', 'ce_net', 8, 'MUX_CE')
                 sr_pin = resolve_shared_ff_control(site_ffs, prefix, 'sr_pin', 'sr_net', 1, 'MUX_SR')
                 ce_nets = {ff.get('ce_net', '') for ff in site_ffs if ff.get('ce_net')}
                 ce_xor = 1 if ce_nets == {'$PACKER_VCC'} else 0
-                control = placement.get('control_lands', {})
                 site = next(((ff['sx'], ff['sy']) for ff in site_ffs), (None, None))
-                ce_way = control.get((*site, ce_pin)) if ce_nets - {'$PACKER_VCC'} else None
+                ce_way = lands.get((*site, ce_pin)) if ce_nets - {'$PACKER_VCC'} else None
                 sr_nets = {ff.get('sr_net', '') for ff in site_ffs if ff.get('sr_net')}
-                sr_way = control.get((*site, sr_pin)) if sr_nets - {'$PACKER_GND'} else None
+                sr_way = lands.get((*site, sr_pin)) if sr_nets - {'$PACKER_GND'} else None
                 ce_flip = int(any((ff.get('ce_inverted', 0) for ff in site_ffs if ff.get('ce_net') not in (None, '', '$PACKER_VCC'))))
                 if ce_nets - {'$PACKER_VCC'} and ce_way is None:
                     raise UnsupportedBackendFeature(f'{prefix}: the enable {sorted(ce_nets)} is not routed to the site')
@@ -648,25 +478,11 @@ def emit_sdc(placement, out_file):
                             else:
                                 f.write(f'set_case_analysis 1 {prefix}/{first}{SLICE_LETTER[sl]}QsyncSRen\n')
                     f.write(f'set_case_analysis {asynchronous} {prefix}/{first}QasyncSRen\n')
-            if sitewide_ram is not None:
-                bc_image = derive_ram32x1d_bc(sitewide_ram, lut_slices)
-                for bit in range(256):
-                    val = bc_image >> bit & 1
-                    f.write(f'set_case_analysis {val} {prefix}/BC[{bit}]\n')
-            else:
                 for sl in range(4):
-                    ram = ram_slices.get(sl)
                     lut = lut_slices.get(sl)
-                    if ram is not None:
-                        pins = ram['pins']
-                        init = ram['init']
-                        perm, _, _ = assign_pins(sl, pins)
-                        new_init = permute_init(init, perm)
-                    elif lut is not None:
-                        pins = lut['pins']
-                        init = lut['init']
-                        perm, _, _ = assign_pins(sl, pins)
-                        new_init = permute_init(init, perm)
+                    if lut is not None:
+                        perm, _, _ = assign_pins(sl, lut['pins'])
+                        new_init = permute_init(lut['init'], perm)
                         if 'init_lower' in lut:
                             lower = permute_init(lut['init_lower'], perm)
                             new_init = new_init & ~4294967295 | lower & 4294967295
@@ -674,47 +490,25 @@ def emit_sdc(placement, out_file):
                         new_init = 0
                     ff = ff_slices.get(sl)
                     if ff is not None and ff.get('is_d_inverted', 0):
-                        if lut is None and ram is None:
+                        if lut is None:
                             raise UnsupportedBackendFeature(f'{prefix}: slice {SLICE_LETTER[sl]} FF has IS_D_INVERTED but no colocated LUT to absorb the inversion')
                         new_init ^= (1 << 64) - 1
                     for bit in range(64):
                         bc_idx = (3 - sl) * 64 + bit
-                        val = new_init >> bit & 1
-                        f.write(f'set_case_analysis {val} {prefix}/BC[{bc_idx}]\n')
-            if is_memory_clb:
-                if sitewide_ram is not None:
-                    we_sel_val = derive_sitewide_ram32x1d_we_sel(sitewide_ram)
-                elif ram_slices:
-                    we_sel_val = 1
-                else:
-                    we_sel_val = 0
-                for bit in range(3):
-                    val = we_sel_val >> bit & 1
-                    f.write(f'set_case_analysis {val} {prefix}/WE_SEL[{bit}]\n')
-            if is_memory_clb:
-                if sitewide_ram is not None:
-                    ipt_sel_val = derive_sitewide_ram32x1d_lut_ipt_sel(sitewide_ram)
-                elif ram_slices:
-                    ipt_sel_val = SITEWIDE_RAM32X1D_LUT_IPT_SEL
-                else:
-                    ipt_sel_val = 0
-                for bit in range(5):
-                    val = ipt_sel_val >> bit & 1
-                    f.write(f'set_case_analysis {val} {prefix}/LUT_IPT_SEL[{bit}]\n')
-            clk_items = [{'clk_domain': ff.get('clk_domain', 0), 'clk_net': ff.get('clk_net', ''), 'clk_pin': ff.get('clk_pin', -1), 'clk_token': ff.get('clk_token', '')} for ff in site_ffs]
-            for ram in ram_slices.values():
-                clk_items.append({'clk_domain': ram.get('clk_domain', 0), 'clk_pin': ram.get('wclk_pin', -1), 'clk_net': ram.get('wclk_net', ''), 'clk_token': ram.get('clk_token', '')})
-            clk_domain = resolve_shared_clock_domain(clk_items, prefix)
-            clk_pin = resolve_shared_ff_control(clk_items, prefix, 'clk_pin', 'clk_net', 0, 'CLK')
-            if sitewide_ram is not None:
-                clk_sel_val = derive_sitewide_ram32x1d_clk_sel(sitewide_ram)
-            else:
-                clk_sel_val = clk_domain
-                if clk_sel_val == 0 and clk_pin != 0 and (not any((item.get('clk_token') for item in clk_items))):
+                        f.write(f'set_case_analysis {new_init >> bit & 1} {prefix}/BC[{bc_idx}]\n')
+                if is_memory_clb:
+                    for bit in range(3):
+                        f.write(f'set_case_analysis 0 {prefix}/WE_SEL[{bit}]\n')
+                    for bit in range(5):
+                        f.write(f'set_case_analysis 0 {prefix}/LUT_IPT_SEL[{bit}]\n')
+                clk_items = [{'clk_domain': ff.get('clk_domain', 0), 'clk_net': ff.get('clk_net', ''), 'clk_pin': ff.get('clk_pin', -1), 'clk_token': ff.get('clk_token', '')} for ff in site_ffs]
+                clk_domain = resolve_shared_clock_domain(clk_items, prefix)
+                clk_pin = resolve_shared_ff_control(clk_items, prefix, 'clk_pin', 'clk_net', 0, 'CLK')
+                if clk_domain == 0 and clk_pin != 0 and (not any((item.get('clk_token') for item in clk_items))):
                     warn(f'{prefix}: shared CLK currently enters via site pin {clk_pin}, but CLK_SEL is still emitted as Clock_0')
-            if clk_sel_val == 1 and 1 not in clock_sources:
-                raise UnsupportedBackendFeature(f'{prefix}: Clock_1 selected but no dedicated N1 clock source is constrained')
-            f.write(f'set_case_analysis {clk_sel_val} {prefix}/CLK_SEL\n')
+                if clk_domain == 1 and 1 not in clock_sources:
+                    raise UnsupportedBackendFeature(f'{prefix}: Clock_1 selected but no dedicated N1 clock source is constrained')
+                f.write(f'set_case_analysis {clk_domain} {prefix}/CLK_SEL\n')
             sm_entries = slice_muxes_by_rbb.get((rbb_x, rbb_y), {})
             for sl in range(4):
                 entry = sm_entries.get(sl, {})
@@ -725,7 +519,7 @@ def emit_sdc(placement, out_file):
                 for name, value, nbits in (('OAQ_SEL', oaq_sel, 3), ('AMX_SEL', amx_sel, 4 if sl == 3 else 5), ('AQ1_SEL', aq1_sel, 5 if sl == 3 else 6)):
                     for fb in range(nbits):
                         f.write(f'set_case_analysis {value >> fb & 1} {prefix}/{name}_{letter}[{fb}]\n')
-            foot = carries.get((rbb_x, rbb_y), {}).get(0)
+            foot = carries.get((rbb_x, rbb_y), {}).get(0) if distram is None else None
             cin_sel = 0 if foot is None or foot['ci'] == 0 else 1 if foot['ci'] == 1 else 3
             for k in range(2):
                 f.write(f'set_case_analysis {cin_sel >> k & 1} {prefix}/CIN_SEL[{k}]\n')
@@ -789,9 +583,8 @@ def emit_sdc(placement, out_file):
 def land_on_lut_inputs(placement, routed):
     lands = {(sx, sy, pin): pin - pin % 6 + k for sx, sy, pin, k in routed if pin < 100}
     placement['control_lands'] = {(sx, sy, pin - 100): k for sx, sy, pin, k in routed if pin >= 100}
-    for cell in placement['luts'] + placement.get('rams', []):
-        if 'pins' in cell:
-            cell['pins'] = [lands.get((cell['sx'], cell['sy'], p), p) if p >= 0 else p for p in cell['pins']]
+    for cell in placement['luts']:
+        cell['pins'] = [lands.get((cell['sx'], cell['sy'], p), p) if p >= 0 else p for p in cell['pins']]
 
 def main():
     parser = argparse.ArgumentParser(description='Convert nextpnr placement to SDC')

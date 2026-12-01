@@ -59,6 +59,13 @@ the timing check (default: 50 MHz, or `FREQ=...`).
 
 For the Vicharak Shrike, see [open-shrike](https://github.com/Project-Inkwell/open-shrike).
 
+# Tests
+
+Run `./tests/run.sh` (or `ENGINE=native ./tests/run.sh`) to build and verify the
+regression suite covering GPIO electrical options, row-0/row-31 tristate/`inout`,
+BRAM inference, distributed LUTRAM primitives and inference, MUXF7/F8 + latches +
+fabric clock loopback, and PLL control/clocking.
+
 # License
 
 forgefpga-flow is free software under the GNU General Public License, version 3

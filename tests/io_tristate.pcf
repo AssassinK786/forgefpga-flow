@@ -1,0 +1,14 @@
+set_io clk W0
+set_io OSC_CTRL_EN OSC_CTRL_EN
+set_io -pullup 1x g0 GPIO0
+set_io g1 GPIO1 -open_drain -pullup 2x
+set_io g3 GPIO3 -open_drain -pullup no
+set_io g6 GPIO6 -pullup yes -pullup_resistor 1x
+set_io d0 GPIO8 -push_pull -drive 2x
+set_io d1 GPIO9 -push_pull -drive 1x
+set_io d2 GPIO10
+set_io d3 GPIO11
+set_io d4 GPIO12
+set_io d5 GPIO13 -open_drain -pullup 1x
+set_io d6 GPIO14 -open_drain -pullup no
+set_io d7 GPIO15 -pullup 1x

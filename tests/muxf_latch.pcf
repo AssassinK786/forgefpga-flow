@@ -1,0 +1,14 @@
+set_io clk W0
+set_io OSC_CTRL_EN OSC_CTRL_EN
+set_io in_bus[0] GPIO0
+set_io in_bus[1] GPIO1
+set_io in_bus[2] GPIO2
+set_io in_bus[3] GPIO3
+set_io in_bus[4] GPIO4
+set_io in_bus[5] GPIO5
+set_io in_bus[6] GPIO6
+set_io in_bus[7] GPIO7
+set_io out_bus[0] GPIO8
+set_io out_bus[1] GPIO9
+set_io out_bus[2] GPIO10
+set_io out_bus[3] GPIO11
