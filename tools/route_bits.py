@@ -157,15 +157,16 @@ def main():
         bad |= kind != 'PAD'
     if bad:
         sys.exit('route_bits: inverted LUT inputs are not compensated yet')
-    image, n = sm_emit.emit_design(g, nets, bound_ports={}, input_tiles=set(), exit_select=exit_select)
+    base = bitstream.Image.from_template(sm_emit._TMPL)
+    for w, b, v in load_clock_entry():
+        base.words[w] = base.words[w] | 1 << b if v else base.words[w] & ~(1 << b)
+    image, n = sm_emit.emit_design(g, nets, bound_ports={}, input_tiles=set(), image=base, exit_select=exit_select)
     words = image.words
     followed, moved = followed_enables(g, routing, virtual, words)
     for pad, wire in followed:
         sys.exit(f'route_bits: the enable of {pad} would follow the net on {wire}: every line it could rest on is in use')
     for pad, wire in moved:
         sys.exit(f'route_bits: the enable of {pad} would leave the line it is known to hold on: a net is on the one {wire} rests on')
-    for w, b, v in load_clock_entry():
-        words[w] = words[w] | 1 << b if v else words[w] & ~(1 << b)
     Path(args.output).write_bytes(struct.pack(f'<{len(words)}I', *words))
     Path(args.lut_inputs).write_text(json.dumps(pool_inputs(g, routing)))
     print(f'route_bits: {len(nets)} nets, {sum((len(h) for h in nets.values()))} hops, {n} SM nodes written -> {args.output}')

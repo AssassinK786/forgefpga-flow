@@ -522,6 +522,11 @@ def default_skip_signal(rbb_x, rbb_row, signal):
 
 def pack_bitstream(sdc_data, template_words, db_mappings, row_formulas=None, route_template_words=None, route_claims=None):
     words = list(template_words)
+    for w, b, v in _CHIP_LEVEL_BASELINE_FIXUPS:
+        if v:
+            words[w] |= 1 << b
+        else:
+            words[w] &= ~(1 << b)
     if row_formulas is None:
         row_formulas = {}
     stats = {'total_sdc': len(sdc_data), 'packed_formulaic': 0, 'packed_interior_mux': 0, 'packed_row_formula': 0, 'packed_db': 0, 'packed_clk': 0, 'packed_direct_nvm': 0, 'packed_edge_mux': 0, 'packed_rbb_clk': 0, 'packed_we_sel': 0, 'packed_lut_ipt': 0, 'packed_slice_mux': 0, 'skipped_slice_mux_uncovered': 0, 'packed_default_skip': 0, 'skipped_complement': 0, 'unmapped': 0, 'unmapped_signals': [], 'route_words_copied': 0}
@@ -529,7 +534,7 @@ def pack_bitstream(sdc_data, template_words, db_mappings, row_formulas=None, rou
         for wi in range(min(len(words), len(route_template_words), len(template_words))):
             diff = route_template_words[wi] ^ template_words[wi]
             if diff:
-                words[wi] ^= diff
+                words[wi] = words[wi] & ~diff | route_template_words[wi] & diff
                 stats['route_words_copied'] += 1
     sel_complement_re = re.compile('(.+SEL)b$')
     xor_complement_re = re.compile('(.+XOR)b$')
@@ -684,22 +689,12 @@ def pack_bitstream(sdc_data, template_words, db_mappings, row_formulas=None, rou
         stats['unmapped_signals'].append(sdc_path)
     for (word_idx, bit, inverted), value in direct_nvm_overrides:
         apply_bit(word_idx, bit, inverted, value)
-    if route_template_words is not None:
-        for wi in range(min(len(words), len(route_template_words), len(template_words))):
-            diff = route_template_words[wi] ^ template_words[wi]
-            if diff:
-                words[wi] = words[wi] & ~diff | route_template_words[wi] & diff
     if route_claims:
         for w, b, v in route_claims:
             if v:
                 words[w] |= 1 << b
             else:
                 words[w] &= ~(1 << b)
-    for w, b, v in _CHIP_LEVEL_BASELINE_FIXUPS:
-        if v:
-            words[w] |= 1 << b
-        else:
-            words[w] &= ~(1 << b)
     if _sdc_uses_west_iob(sdc_data):
         words[68] &= ~(1 << 10)
     return (words, stats)

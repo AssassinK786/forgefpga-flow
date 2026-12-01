@@ -213,14 +213,21 @@ def _template_bit(x, y, bl, wl):
 def held_control_bits(held):
     x, y, out, value = (int(held[k]) for k in ('x', 'y', 'out', 'value'))
     where = (x, y, 9, 6 if out == 0 else 14 if y % 3 == 1 else 13)
-    return [(*_word_bit(x, y, 8 - out, 1), 0), (*_word_bit(*where), _template_bit(*where) ^ value)]
+    # RBB_31_0 (0, 31) is zeroed in template.bin; _CHIP_LEVEL_BASELINE_FIXUPS sets its idle polarity bit to 1.
+    base = 1 if (x, y) == (0, 31) else _template_bit(*where)
+    return [(*_word_bit(x, y, 8 - out, 1), 0), (*_word_bit(*where), base ^ value)]
 
 def control_pad(iob):
     gx, gy = (int(iob['gx']), int(iob['gy']))
     branches = [int(iob.get('pad_in_d0_branch', -1)) if iob.get('net') else -1, int(iob.get('oe_d0_branch', -1)) if iob.get('oe_net') else -1]
-    free = min(set(range(4)) - set(branches))
+    # Prefer same-row branches (0, 2) for unused/held outputs so their idle D0 polarity matches the pad's row in template.bin.
+    free = next(b for b in (0, 2, 1, 3) if b not in branches)
     muxes = {'MUX_O0': 1 << (branches[0] if branches[0] >= 0 else free), 'MUX_O1': 1 << (branches[1] if branches[1] >= 0 else free), 'MUX_CE': 1 << free, 'MUX_SR': 1 << free}
-    bits = [(*_word_bit(gy, gx, 8 - out, 1), 0) for out in (0, 1) if branches[out] >= 0]
+    bits = []
+    for out in (0, 1):
+        if branches[out] >= 0:
+            bits.append((*_word_bit(gy, gx, 8 - out, 1), 0))
+            bits.append((*_word_bit(gy, gx, 9, 6 if out == 0 else 14 if gx % 3 == 1 else 13), 1))
     return (muxes, bits)
 
 def derive_edge_iob_output_muxes(iob):
