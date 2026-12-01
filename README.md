@@ -6,9 +6,12 @@ bitstream tools, from Verilog to the SPI bitstream a board loads.
     git clone --recurse-submodules https://github.com/Project-Inkwell/forgefpga-flow
     ./forgefpga-flow/flow.sh <top> <pins> <out dir> <source.v>...
 
-`flow.sh` builds the toolchain's container image the first time, and again when
-nextpnr, db or the `Containerfile` change (podman, or `ENGINE=docker`), then writes
+`flow.sh` runs in podman or docker, whichever is installed (podman if both;
+`ENGINE=docker` picks docker). It builds the toolchain's container image the first
+time, and again when nextpnr, db or the `Containerfile` change, then writes
 `<out dir>/bitstream_spi.bin`.
+
+# Usage without container
 
 Without a container, `ENGINE=native` runs the same flow on the host's Yosys and a
 nextpnr built once by `./install-native.sh` (needs cmake, ninja, Boost, Eigen3,
@@ -19,6 +22,8 @@ Python 3 and Yosys 0.70 or newer):
 
 The image the Shrike loads is `bitstream_spi.bin` (46,408 bytes); `bitstream_mcu.bin`
 is an intermediate with check words.
+
+# Windows usage
 
 On Windows, run the same commands in an MSYS2 **UCRT64** shell (`pacman -S git make
 mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,boost,eigen3,python}`):
@@ -37,6 +42,8 @@ A pin file puts each port on a pin:
     set_io  clk_en  0 25        # any pad, by its coordinates (the oscillator's enable)
 
 For the Vicharak Shrike, see [open-shrike](https://github.com/Project-Inkwell/open-shrike).
+
+# Disclaimer
 
 This project is not affiliated with, endorsed by, or sponsored by Renesas
 Electronics. Renesas and ForgeFPGA are trademarks of their respective owners,

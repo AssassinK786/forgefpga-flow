@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
-# The flow's steps, run by flow.sh in <out dir> (in the container, or on the host's tools):
-# synth.ys (Yosys), nextpnr, then the bitstream tools, to bitstream_spi.bin.
-#
-#   tools/steps.sh <pins>
+
+# Runs the flow step by step. This script is invoked by flow.sh.
+# Usage:
+#   steps.sh <pin_mapping_file>
+
 set -euo pipefail
-REPO=$(cd "$(dirname "$0")/.." && pwd)
+
+REPO=$(cd "$(dirname "$0")" && pwd)
 PINS=$1
 TOOLS=$REPO/tools
 CHIPDB=$REPO/build/chipdb.json
+
 export FORGEFPGA=$REPO/db
 
 [[ -f $CHIPDB ]] || python3 "$TOOLS/gen_chipdb.py" -o "$CHIPDB"
 yosys -q -l yosys.log -s synth.ys
 
-# Place and route, and the routes into bits: up to three seeds, until one gets through all of it.
+# Run PNR and produce the routing part of the bitstream.
+# This is tried with up to three different seeds, in case one or two fail.
 for seed in 1 2 3; do
+
     : > tools.log
     timeout "${NEXTPNR_TIMEOUT:-200}" nextpnr-himbaechel --device slg47910 -o pins="$PINS" \
         -o placement=placement_raw.json -o routing=routing_raw.json --json netlist.json \
@@ -27,4 +32,5 @@ done
 python3 "$TOOLS/emit_sdc.py" placement.json -o placed.sdc --lut-inputs lut_inputs.json
 python3 "$TOOLS/pack.py" placed.sdc -o bitstream.bin --route-template route.bin --mcu bitstream_mcu.bin > pack.log
 python3 "$TOOLS/mcu_image.py" bitstream_mcu.bin bitstream_spi.bin
+
 grep -E 'Unmapped|Coverage' pack.log || true
