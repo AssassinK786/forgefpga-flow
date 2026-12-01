@@ -2,7 +2,7 @@
 set -euo pipefail
 
 [[ $# -ge 4 ]] || { echo "usage: $0 <top> <pins> <out dir> <source>..." >&2; exit 1; }
-REPO=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$(dirname "$0")" && pwd -P)
 TOP=$1
 PINS=$(realpath "$2")
 OUT=$(realpath -m "$3")
@@ -11,14 +11,24 @@ ENGINE=${ENGINE:-podman}
 # Paths go into the FLOW script quoted (%q for the shell, "..." for Yosys), so folders with spaces work.
 # Native on Windows (MSYS2/Cygwin): Yosys is a Windows program and does not translate MSYS paths inside
 # its -p script, so those paths are given in mixed form (C:/...).
+# Container: its Yosys (YoWASP) puts a /tmp of its own over the real one, so paths are given relative to
+# $OUT, where Yosys runs.
 ypath() {
-    case $ENGINE:$OSTYPE in native:msys*|native:cygwin*) cygpath -m "$1" ;; *) printf '%s' "$1" ;; esac
+    case $ENGINE:$OSTYPE in
+        native:msys*|native:cygwin*) cygpath -m "$1" ;;
+        native:*) printf '%s' "$1" ;;
+        *) local base=${OUT%/} up=
+           while [[ $base && $1 != "$base"/* ]]; do base=${base%/*}; up+=../; done
+           printf '%s' "$up${1#"$base"/}" ;;
+    esac
 }
 YSRCS=""
 MOUNTS=(-v "$(dirname "$PINS"):$(dirname "$PINS"):ro")
 for src in "$@"; do
-    YSRCS+="\"$(ypath "$(realpath "$src")")\" "
-    MOUNTS+=(-v "$(dirname "$(realpath "$src")"):$(dirname "$(realpath "$src")"):ro")
+    [[ -f $src ]] || { echo "$src: no such file" >&2; exit 1; }
+    src=$(realpath "$src")
+    YSRCS+="\"$(ypath "$src")\" "
+    MOUNTS+=(-v "$(dirname "$src"):$(dirname "$src"):ro")
 done
 SYNTH=$REPO/synth
 YSYNTH=$(ypath "$SYNTH")
