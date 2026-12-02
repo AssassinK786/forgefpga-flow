@@ -14,7 +14,10 @@ module top(
     output d4,
     output d5,
     output d6,
-    output d7
+    output d7,
+    output e0,
+    output e1,
+    output e2
 );
     assign OSC_CTRL_EN = 1'b1;
     reg [18:0] cnt = 0;
@@ -44,4 +47,7 @@ module top(
     assign d5 = phase[0];
     assign d6 = phase[0];
     assign d7 = (phase == 2'd0) ? 1'b0 : 1'bz;
+    assign e0 = phase[1];
+    assign e1 = r_g1;
+    assign e2 = r_g6;
 endmodule

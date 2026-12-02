@@ -21,6 +21,22 @@ box — including BRAM/LUTRAM inference and `falling_edge(clk)`. Note that GHDL
 lowercases unescaped VHDL entity and port names, so use lowercase names in your
 PCF for VHDL ports (or VHDL extended identifiers such as `\LED\`).
 
+# Simulation
+
+    ./forgefpga-flow/sim.sh <testbench top> <out dir> <source.{v,sv,vhd,vhdl}>...
+
+runs a testbench and writes its waveform to `<out dir>/<testbench top>.fst`, for a viewer
+such as Surfer or GTKWave. Verilog runs in Icarus Verilog, VHDL in GHDL. In a mixed design
+GHDL first turns the VHDL into Verilog (as for synthesis), so it needs a Verilog testbench,
+and the waveform shows only the ports of the VHDL parts. Like `flow.sh`, it runs in the
+container, or with `ENGINE=native` on the host's `iverilog` and `ghdl`.
+
+Every signal is recorded, so a Verilog testbench needs no `$dumpfile` or `$dumpvars`, and
+files without a `` `timescale `` use 1 ns. The testbench ends the simulation (`$finish`, in
+VHDL `std.env.finish`). `sim/slg_cells.v` and `sim/slg_cells.vhd` model `SLG_PLL` (its
+clock from the 50 MHz oscillator; the lock time is not modelled), and the Xilinx-style
+cells (`RAM32M`, `SRL16E`, ...) use Yosys's simulation models.
+
 # Usage without container
 
 Without a container, `ENGINE=native` runs the same flow on the host's Yosys and a

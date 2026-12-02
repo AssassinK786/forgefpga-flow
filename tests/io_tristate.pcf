@@ -12,3 +12,6 @@ set_io d4 GPIO12
 set_io d5 GPIO13 -open_drain -pullup 1x
 set_io d6 GPIO14 -open_drain -pullup no
 set_io d7 GPIO15 -pullup 1x
+set_io e0 GPIO16 -drive 2x
+set_io e1 GPIO17 -pullup no
+set_io e2 GPIO18 -pullup 2x

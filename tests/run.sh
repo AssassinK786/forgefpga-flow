@@ -63,10 +63,13 @@ nlog = open(os.path.join(tdir, "nextpnr.log")).read()
 
 if name == "io_tristate":
     hdr = pack.mcu_header(sdc)
-    expected = {0: 0x2, 1: 0x7, 2: 0x2, 3: 0x4, 6: 0x2, 8: 0xA, 9: 0x2, 13: 0x6, 14: 0x4, 15: 0x2}
+    expected = {0: 0x2, 1: 0x7, 2: 0x2, 3: 0x4, 6: 0x2, 8: 0xA, 9: 0x2, 13: 0x6, 14: 0x4, 15: 0x2,
+                16: 0xA, 17: 0x0, 18: 0x3}
     for g, exp in expected.items():
-        b = hdr[4 + g // 2]
-        got = (b & 0xF) if (g % 2 == 0) else ((b >> 4) & 0xF)
+        # The datasheet's register order: GPIO18, GPIO17, GPIO16 come last, in that order.
+        slot = {16: 18, 18: 16}.get(g, g)
+        b = hdr[4 + slot // 2]
+        got = (b & 0xF) if (slot % 2 == 0) else ((b >> 4) & 0xF)
         assert got == exp, f"GPIO{g} nibble 0x{got:X} != expected 0x{exp:X}"
     # Verify row-0 inout pads and row-31 tristate output all have driven oe_net
     oe_pads = {(iob["gx"], iob["gy"]) for iob in pl["iobs"] if iob.get("oe_net")}

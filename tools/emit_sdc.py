@@ -145,6 +145,8 @@ def emit_distram_rbb(f, prefix, rbb_x, rbb_y, ram, lands, clock_sources):
 
 
 _CLOCK_MUX_DEFAULTS = {8: [0, 0, 0, 0], 9: [0, 1, 1, 0]}
+# The GPIOs whose configuration bits are not at their own number's place (see the GPIO config below).
+GPIO_CONFIG_SLOT = {16: 18, 18: 16}
 _CLOCK_SOURCE_MUX_BITS = {('W0', 0): (8, [0, 0, 0, 0]), ('W0', 1): (9, [0, 0, 0, 0]), ('W1', 0): (8, [1, 0, 0, 0]), ('W1', 1): (9, [1, 0, 0, 0]), ('N0', 0): (8, [0, 0, 1, 0]), ('N0', 1): (9, [0, 0, 1, 0]), ('N1', 1): (9, [1, 0, 1, 0]), ('E0', 1): (9, [0, 1, 1, 0]), ('E1', 1): (9, [1, 1, 1, 0])}
 _CLOCK_INPUT_CODE = {token: bits for (token, _), (_, bits) in _CLOCK_SOURCE_MUX_BITS.items()}
 _E0_CLOCK_BITS = [(15, 13, 6, 25), (16, 13, 6, 25), (15, 14, 4, 26), (16, 14, 4, 26), (15, 15, 6, 25), (16, 15, 6, 25), (15, 17, 4, 26), (16, 17, 4, 26)]
@@ -564,7 +566,9 @@ def emit_sdc(placement, out_file):
             g = int(cfg['gpio'])
             if not 0 <= g <= 18:
                 raise UnsupportedBackendFeature(f'gpio_config: invalid GPIO index {g}')
-            base = 224 + 4 * g
+            # Four bits per GPIO from NVM bit 224, in GPIO order, except that the last three are
+            # GPIO18, GPIO17, GPIO16 (datasheet register table, confirmed on a Shrike Lite).
+            base = 224 + 4 * GPIO_CONFIG_SLOT.get(g, g)
             pullup = int(cfg.get('pullup', -1))
             if pullup >= 0:
                 if pullup not in (0, 1, 2):
