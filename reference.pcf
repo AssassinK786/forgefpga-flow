@@ -42,6 +42,9 @@
 #       .EN(1'b1), .CLKOUT(clk), .LOCK(locked)
 #   );
 #
+# The flow checks an SLG_PLL against the limits above (with the on-chip clock as its input), and
+# times its clock at the frequency it runs at, unless a set_frequency line names that clock.
+#
 # The manual way: your design drives the PLL's settings through these pins, and takes its clock
 # from W1 (see Clocks above). All of them are outputs of your design, except pll_lock.
 

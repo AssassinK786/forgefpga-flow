@@ -97,6 +97,6 @@ container_run() {
 		user=(--user "$(id -u):$(id -g)")
 	fi
 
-	"$ENGINE" run --rm --init "${user[@]}" -e NEXTPNR_TIMEOUT -e FREQ -e GHDL_STD -e GHDL_FLAGS \
+	"$ENGINE" run --rm --init "${user[@]}" -e NEXTPNR_TIMEOUT -e FREQ -e SPEED -e GHDL_STD -e GHDL_FLAGS \
 		"${mounts[@]}" -w "$work" "$IMAGE" "$@"
 }

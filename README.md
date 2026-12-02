@@ -102,7 +102,27 @@ infer BRAM or LUTRAM automatically, and edge GPIO flip-flops pack into dedicated
 IOB registers (opt out per register with `(* IOB = "FALSE" *)`). A port the design
 does not have is a warning, so one file can list all of a board's pins.
 `set_frequency clk 50` sets a clock's target for the timing check (default:
-50 MHz, or `FREQ=...`).
+50 MHz, or `FREQ=...`). An `SLG_PLL` is checked against the datasheet's limits
+(FBDIV 16-400, VCO 500-2000 MHz, PFD at least 5 MHz, POSTDIV1 at least POSTDIV2),
+and its clock is timed at the frequency it runs at unless a `set_frequency` names it.
+
+# Timing
+
+The vendor's timing comes in two corners: the worst case (`ss0p99v85c_RCworst`: slow
+silicon, 0.99 V, 85 °C), which every chip meets, and the typical (`tt1p1v25c_Typical`:
+1.1 V, 25 °C), about twice as fast. The flow places and routes for the worst case, times
+the same routes at both, and prints each clock's Fmax at the end:
+
+    Fmax clk: 34.6 MHz worst case (FAIL at 50 MHz), 64.8 MHz typical
+
+`SPEED=typical` places and routes for the typical corner instead (`SPEED=worst` is the
+default; a corner's name from the database works too). A miss of the target is a warning,
+not an error. A block RAM's read is timed at the datasheet's 22.6 ns (45 MHz) at both
+corners. A pad's dedicated flip-flop (IOB FF) is timed as a fabric flip-flop is: the vendor's
+data states nothing of its own for it. A path between a pin and a flip-flop in the fabric
+is not timed, since nothing states when the signal arrives outside the chip. A falling-edge
+flip-flop or RAM is timed on its clock's falling edge, so a path between the two edges has
+half a period.
 
 For the Vicharak Shrike, see [open-shrike](https://github.com/Project-Inkwell/open-shrike).
 
