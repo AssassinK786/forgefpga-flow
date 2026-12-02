@@ -1,0 +1,6 @@
+set_io clk W0
+set_io clk_en OSC_CTRL_EN
+set_io out[0] GPIO8
+set_io out[1] GPIO9
+set_io out[2] GPIO10
+set_io out[3] GPIO11

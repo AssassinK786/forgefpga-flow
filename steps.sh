@@ -3,18 +3,22 @@
 
 # Runs the flow step by step. This script is invoked by flow.sh.
 # Usage:
-#   steps.sh <pin_mapping_file>
+#   steps.sh <pin_mapping_file> [top]
 
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")" && pwd)
 PINS=$1
+TOP=${2:-top}
 TOOLS=$REPO/tools
 CHIPDB=$REPO/build/chipdb.json
 
 export FORGEFPGA=$REPO/db
 
 [[ -f $CHIPDB ]] || python3 "$TOOLS/gen_chipdb.py" -o "$CHIPDB"
+if [[ -f vhdl_sources.txt ]]; then
+    python3 "$TOOLS/vhdl_synth.py" --top "$TOP" --out vhdl_synth.v --list vhdl_sources.txt
+fi
 yosys -q -l yosys.log -s synth.ys
 
 # Run PNR and produce the routing part of the bitstream.

@@ -22,7 +22,7 @@ fi
 
 TESTS=("$@")
 if [[ ${#TESTS[@]} -eq 0 ]]; then
-    TESTS=(blink io_tristate bram distram muxf_latch pll srl negedge_clk slg_pll iob_ff ram32m)
+    TESTS=(blink io_tristate bram distram muxf_latch pll srl negedge_clk slg_pll iob_ff ram32m vhdl_bram vhdl_mixed)
 fi
 
 pass=0
@@ -31,7 +31,11 @@ fail=0
 for t in "${TESTS[@]}"; do
     echo "=== test: $t ==="
     tdir="$OUT/$t"
-    if ! "$REPO/flow.sh" top "$REPO/tests/$t.pcf" "$tdir" "$REPO/tests/$t.v"; then
+    srcs=()
+    for f in "$REPO/tests/$t.v" "$REPO/tests/$t.vhd" "$REPO/tests/${t}"_*.v "$REPO/tests/${t}"_*.vhd; do
+        [[ -f "$f" ]] && srcs+=("$f")
+    done
+    if ! "$REPO/flow.sh" top "$REPO/tests/$t.pcf" "$tdir" "${srcs[@]}"; then
         echo "FAIL [$t]: flow.sh exited non-zero"
         fail=$((fail + 1))
         continue
@@ -123,6 +127,14 @@ elif name == "ram32m":
     bp = [r for r in pl["rams"] if r["ram_type"] == "RAM32M_BP"]
     assert len(bp) == 2, f"Expected 2 RAM32M_BP bitplanes, got {len(bp)}"
     assert len(pl["rams"]) == 10, f"Expected 10 total RAM sites (2 RAM32M_BP + 8 RAM32X1S), got {len(pl['rams'])}"
+
+elif name == "vhdl_bram":
+    assert "mapping memory top.mem via $__SLG47910_BRAM_" in ylog, "Yosys did not infer SLG_BRAM from VHDL"
+    assert sdc.get("HEADER_320") == 0, "Expected BRAM N block enable HEADER_320=0"
+    assert sdc.get("CLK_9_INV") == 1, f"Expected CLK_9_INV=1 for VHDL falling_edge, got {sdc.get('CLK_9_INV')}"
+
+elif name == "vhdl_mixed":
+    assert len(pl["ffs"]) >= 8, f"Expected >=8 FFs from VHDL counter submodule, got {len(pl['ffs'])}"
 PYEOF
     then
         echo "PASS [$t]"

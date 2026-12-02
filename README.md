@@ -1,21 +1,31 @@
 # forgefpga-flow
 
-An open toolchain for the Renesas ForgeFPGA SLG47910: Yosys, nextpnr and the
-bitstream tools, from Verilog to the SPI bitstream a board loads.
+An open toolchain for the Renesas ForgeFPGA SLG47910: Yosys, GHDL, nextpnr and
+the bitstream tools, from Verilog, SystemVerilog, or VHDL (including mixed
+designs) to the SPI bitstream a board loads.
 
     git clone --recurse-submodules https://github.com/Project-Inkwell/forgefpga-flow
-    ./forgefpga-flow/flow.sh <top> <pins.pcf> <out dir> <source.v>...
+    ./forgefpga-flow/flow.sh <top> <pins.pcf> <out dir> <source.{v,sv,vhd,vhdl}>...
 
 `flow.sh` runs in podman or docker, whichever is installed (podman is used by default;
 `ENGINE=docker` selects docker instead). It builds the toolchain's container image the first
 time, and again when nextpnr, db or the `Containerfile` change, then writes
 `<out dir>/bitstream_spi.bin`.
 
+# VHDL support
+
+`.vhd` and `.vhdl` files are synthesized through GHDL (`ghdl --synth`, defaulting
+to VHDL-2008 via `GHDL_STD=08`; override with `GHDL_STD=93` or extra `GHDL_FLAGS`)
+and fed into Yosys, so pure VHDL and mixed VHDL/Verilog projects work out of the
+box — including BRAM/LUTRAM inference and `falling_edge(clk)`. Note that GHDL
+lowercases unescaped VHDL entity and port names, so use lowercase names in your
+PCF for VHDL ports (or VHDL extended identifiers such as `\LED\`).
+
 # Usage without container
 
 Without a container, `ENGINE=native` runs the same flow on the host's Yosys and a
 nextpnr built once by `./install-native.sh` (needs cmake, ninja, Boost, Eigen3,
-Python 3 and Yosys 0.70 or newer):
+Python 3, Yosys 0.70 or newer, and `ghdl` if building VHDL sources):
 
     ./forgefpga-flow/install-native.sh
     ENGINE=native ./forgefpga-flow/flow.sh <top> <pins.pcf> <out dir> <source.v>...
@@ -70,8 +80,8 @@ Run `./tests/run.sh` (or `ENGINE=native ./tests/run.sh`) to build and verify the
 regression suite covering GPIO electrical options, row-0/row-31 tristate/`inout`,
 BRAM inference, distributed LUTRAM (`RAM32X1S`..`RAM64X1D`, `RAM32M`), shift
 registers (`SRL16E`/`SRLC32E`), `negedge` clocks (`CLK_9_INV`), `SLG_PLL`
-blackbox and manual PLL clocking, dedicated IOB flip-flops, and MUXF7/F8 +
-latches + fabric clock loopback.
+blackbox and manual PLL clocking, dedicated IOB flip-flops, MUXF7/F8 +
+latches + fabric clock loopback, and pure/mixed VHDL via GHDL.
 
 # License
 
