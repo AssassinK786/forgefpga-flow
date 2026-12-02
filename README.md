@@ -48,14 +48,19 @@ GPIO0-18 support per-pin electrical options on `set_io` (placed before or after
 `-drive <1x|2x>` (default `1x`), `-open_drain`, and `-push_pull` (default), as
 well as tristate outputs and bidirectional `inout` ports.
 
-The clock inputs are W0 (the oscillator), W1 (the PLL), N0 and N1. The PLL's
-controls and status (`PLL_CTRL_EN`, `PLL_LOCK`, ...) and the BRAM's pins go by
-the vendor's names. Both block RAM (4 Kbit `SLG_BRAM` slices) and distributed
-LUTRAM (`RAM32X1S`, `RAM64X1S`, `RAM128X1S`, `RAM32X1D`, `RAM64X1D` on the 40
-memory-row sites) are inferred automatically from Verilog memories or can be
-instantiated directly. A port the design does not have is a warning, so one file
-can list all of a board's pins. `set_frequency clk 50` sets a clock's target for
-the timing check (default: 50 MHz, or `FREQ=...`).
+The clock inputs are W0 (the oscillator), W1 (the PLL), N0 and N1; `negedge`
+flip-flops and `IS_WCLK_INVERTED`/`IS_CLK_INVERTED` RAM/SRL primitives are
+supported automatically via the inverted clock domain (`CLK_9_INV`). The PLL can
+be driven either by instantiating the `SLG_PLL` blackbox primitive (no manual
+`PLL_*` PCF lines required) or via the vendor's `PLL_CTRL_EN`/`PLL_LOCK` pin
+names. Both block RAM (4 Kbit `SLG_BRAM` slices) and distributed memory
+(`RAM32X1S`, `RAM64X1S`, `RAM128X1S`, `RAM32X1D`, `RAM64X1D`, `RAM32M`,
+`SRL16E`, `SRLC32E` on the 40 memory-row sites) are supported; Verilog memories
+infer BRAM or LUTRAM automatically, and edge GPIO flip-flops pack into dedicated
+IOB registers (opt out per register with `(* IOB = "FALSE" *)`). A port the design
+does not have is a warning, so one file can list all of a board's pins.
+`set_frequency clk 50` sets a clock's target for the timing check (default:
+50 MHz, or `FREQ=...`).
 
 For the Vicharak Shrike, see [open-shrike](https://github.com/Project-Inkwell/open-shrike).
 
@@ -63,8 +68,10 @@ For the Vicharak Shrike, see [open-shrike](https://github.com/Project-Inkwell/op
 
 Run `./tests/run.sh` (or `ENGINE=native ./tests/run.sh`) to build and verify the
 regression suite covering GPIO electrical options, row-0/row-31 tristate/`inout`,
-BRAM inference, distributed LUTRAM primitives and inference, MUXF7/F8 + latches +
-fabric clock loopback, and PLL control/clocking.
+BRAM inference, distributed LUTRAM (`RAM32X1S`..`RAM64X1D`, `RAM32M`), shift
+registers (`SRL16E`/`SRLC32E`), `negedge` clocks (`CLK_9_INV`), `SLG_PLL`
+blackbox and manual PLL clocking, dedicated IOB flip-flops, and MUXF7/F8 +
+latches + fabric clock loopback.
 
 # License
 

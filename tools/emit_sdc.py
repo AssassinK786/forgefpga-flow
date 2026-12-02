@@ -26,11 +26,14 @@ def warn(msg):
     print(f'WARNING: {msg}', file=sys.stderr)
 
 _DISTRAM_SPECS = {
-    'RAM32X1S':  (1, 0, (3,),          {3: 0}),
-    'RAM64X1S':  (2, 0, (2, 3),        {2: 0, 3: 1}),
-    'RAM128X1S': (3, 0, (0, 1, 2, 3),  {0: 0, 1: 1, 2: 2, 3: 3}),
-    'RAM32X1D':  (1, 8, (2, 3),        {2: 0, 3: 0}),
-    'RAM64X1D':  (2, 4, (0, 1, 2, 3),  {0: 0, 1: 1, 2: 0, 3: 1}),
+    'RAM32X1S':  (1, 0,  (3,),          {3: 0}),
+    'RAM64X1S':  (2, 0,  (2, 3),        {2: 0, 3: 1}),
+    'RAM128X1S': (3, 0,  (0, 1, 2, 3),  {0: 0, 1: 1, 2: 2, 3: 3}),
+    'RAM32X1D':  (1, 8,  (2, 3),        {2: 0, 3: 0}),
+    'RAM64X1D':  (2, 4,  (0, 1, 2, 3),  {0: 0, 1: 1, 2: 0, 3: 1}),
+    'RAM32M_BP': (1, 14, (0, 1, 2, 3),  {0: 0, 1: 1, 2: 2, 3: 3}),
+    'SRL16E':    (0, 8,  (3,),          {3: 0}),
+    'SRLC32E':   (0, 8,  (2, 3),        {2: 1, 3: 0}),
 }
 _LUT_ON_BITS = (
     ((0, 0, 6, 25), (0, 1, 10, 22)),
@@ -53,18 +56,25 @@ def emit_distram_rbb(f, prefix, rbb_x, rbb_y, ram, lands, clock_sources):
     xi_pins = ram['xi_pins']
     xi_inv = ram.get('xi_inverted', [0, 0, 0, 0])
 
+    we_sel = lands[sx, sy, ram['we_pin']]
+    unused_m5_mask = 1 << (1 if we_sel == 0 else 0)
+    is_srl = rt in ('SRL16E', 'SRLC32E')
+
     def ch_mask(pin):
         return 1 << lands[sx, sy, pin] if pin >= 0 else 1
 
     for sl in range(4):
         letter = SLICE_LETTER[sl]
-        emit_mux_sel(f, prefix, f'MUX_{letter}5', ch_mask(m5_pins[sl]), 4)
-        if rt == 'RAM64X1S' and sl in (2, 3):
+        m5 = ch_mask(m5_pins[sl]) if m5_pins[sl] >= 0 else unused_m5_mask
+        emit_mux_sel(f, prefix, f'MUX_{letter}5', m5, 4)
+        if rt in ('RAM64X1S', 'SRLC32E') and sl in (2, 3):
             m6 = ch_mask(xi_pins[2])
         elif rt == 'RAM128X1S':
             m6 = ch_mask(xi_pins[2])
         elif rt == 'RAM64X1D':
             m6 = ch_mask(xi_pins[0] if sl in (0, 1) else xi_pins[2])
+        elif rt == 'RAM32M_BP':
+            m6 = ch_mask(xi_pins[sl])
         else:
             m6 = 1
         emit_mux_sel(f, prefix, f'MUX_{letter}6', m6, 4)
@@ -84,14 +94,18 @@ def emit_distram_rbb(f, prefix, rbb_x, rbb_y, ram, lands, clock_sources):
     init_val = int(init_raw, 0) if isinstance(init_raw, str) else int(init_raw)
     for sl in range(4):
         if sl in init_slices:
-            chunk = ((init_val >> (32 * init_slices[sl])) & 0xFFFFFFFF) << 32
+            if is_srl:
+                s16 = (init_val >> (16 * init_slices[sl])) & 0xFFFF
+                s16_rev = int(f'{s16:016b}'[::-1], 2)
+                chunk = (s16_rev | (s16_rev << 16)) << 32
+            else:
+                chunk = ((init_val >> (32 * init_slices[sl])) & 0xFFFFFFFF) << 32
         else:
             chunk = 0
         for bit in range(64):
             bc_idx = (3 - sl) * 64 + bit
             f.write(f'set_case_analysis {chunk >> bit & 1} {prefix}/BC[{bc_idx}]\n')
 
-    we_sel = lands[sx, sy, ram['we_pin']]
     for bit in range(3):
         f.write(f'set_case_analysis {we_sel >> bit & 1} {prefix}/WE_SEL[{bit}]\n')
     for bit in range(5):
@@ -117,12 +131,20 @@ def emit_distram_rbb(f, prefix, rbb_x, rbb_y, ram, lands, clock_sources):
     for sl in range(4):
         dx, dy = _RAM_XOR_TILE[sl]
         for k in range(5):
-            val = int(xor_mat[sl][k]) if sl in active else 0
+            if sl in active:
+                if k == 4 and is_srl and m5_pins[sl] < 0:
+                    # Undriven MUX_x5 idles high on the left half (rbb_x <= 13) and low on the
+                    # right half (rbb_x >= 16); SRL needs A4_eff = 1 to read slave latches.
+                    val = 1 if rbb_x >= 16 else 0
+                else:
+                    val = int(xor_mat[sl][k])
+            else:
+                val = 1 if (k == 4 and rbb_x >= 16) else 0
             emit_direct_nvm_bit(f, *_word_bit(rbb_y + dx, rbb_x + dy, 4, 26 + k), val)
 
 
 _CLOCK_MUX_DEFAULTS = {8: [0, 0, 0, 0], 9: [0, 1, 1, 0]}
-_CLOCK_SOURCE_MUX_BITS = {('W0', 0): (8, [0, 0, 0, 0]), ('W0', 1): (9, [0, 0, 0, 0]), ('W1', 0): (8, [1, 0, 0, 0]), ('N0', 0): (8, [0, 0, 1, 0]), ('N1', 1): (9, [1, 0, 1, 0]), ('E0', 1): (9, [0, 1, 1, 0]), ('E1', 1): (9, [1, 1, 1, 0])}
+_CLOCK_SOURCE_MUX_BITS = {('W0', 0): (8, [0, 0, 0, 0]), ('W0', 1): (9, [0, 0, 0, 0]), ('W1', 0): (8, [1, 0, 0, 0]), ('W1', 1): (9, [1, 0, 0, 0]), ('N0', 0): (8, [0, 0, 1, 0]), ('N0', 1): (9, [0, 0, 1, 0]), ('N1', 1): (9, [1, 0, 1, 0]), ('E0', 1): (9, [0, 1, 1, 0]), ('E1', 1): (9, [1, 1, 1, 0])}
 _CLOCK_INPUT_CODE = {token: bits for (token, _), (_, bits) in _CLOCK_SOURCE_MUX_BITS.items()}
 _E0_CLOCK_BITS = [(15, 13, 6, 25), (16, 13, 6, 25), (15, 14, 4, 26), (16, 14, 4, 26), (15, 15, 6, 25), (16, 15, 6, 25), (15, 17, 4, 26), (16, 17, 4, 26)]
 _OSC_CTRL_EN_BITS = [(13, 13, 0)]
@@ -190,15 +212,18 @@ def emit_direct_nvm_bit(f, reg, bit, value):
         f.write(f'set_case_analysis {value} TILE_00/RAW_W{reg}_B{bit}\n')
 _WEST_PAD_TILE = {6: (6, 9), 7: (6, 10), 8: (8, 9), 9: (8, 10), 10: (10, 9), 12: (12, 9), 22: (22, 9), 23: (22, 10), 24: (24, 9), 25: (24, 10)}
 
-def input_bits(row, col, k, bram=False):
-    wl = 16 if k == 0 else 17 if row % 3 == 1 else 23
+def input_bits(row, col, k, bram=False, in_ff=False, in_ff_domain=0):
+    wl = (24 if in_ff else 16) if k == 0 else 17 if row % 3 == 1 else 23
     if bram:
         return [(*_word_bit(col, row, 9, wl), 0)]
     tiles = _WEST_PAD_TILE if row == 0 else _EAST_PAD_ENABLE_TILE if row == 31 else {}
     if col not in tiles:
         raise UnsupportedBackendFeature(f'input {k} of pad RBB_{row}_{col} is not RE-backed')
     tile, bl = tiles[col]
-    return [(*_word_bit(tile, row, bl, wl), 0)]
+    bits = [(*_word_bit(tile, row, bl, wl), 0)]
+    if in_ff and k == 0:
+        bits.append((*_word_bit(col, row, 4, 26), int(in_ff_domain)))
+    return bits
 _TEMPLATE = None
 
 def _template_bit(x, y, bl, wl):
@@ -260,7 +285,9 @@ def derive_edge_iob_output_nvm_bits(iob):
             lane4 = [(13 + shift, 0)] if shared == 1 else [(21 + shift, 1), (30, 0)]
             if gx == 0 and shared != 1:
                 lane4.append((13, 0))
-        return [(*_word_bit(gy, gx, 7, 1), int(driven_oe)), (*_word_bit(gy, gx, 8, 1), 1), (*_word_bit(gy, gx, 4, 26), int(iob['domain'])), (*_word_bit(et, gx, ebl, 25), 0)] + [(*_word_bit(et, gx, ebl, wl), v) for wl, v in lane4]
+        out_ff = bool(iob.get('out_ff'))
+        bits = [(*_word_bit(gy, gx, 7, 1), int(driven_oe)), (*_word_bit(gy, gx, 8, 1), 0 if out_ff else 1), (*_word_bit(gy, gx, 4, 26), int(iob['domain'])), (*_word_bit(et, gx, ebl, 25), 0)]
+        return bits + [(*_word_bit(et, gx, ebl, wl), v) for wl, v in lane4]
     if gx == 31:
         raise UnsupportedBackendFeature(f'east-edge output at (31,{gy}) is not RE-backed (GPIO8-18 are)')
     return _OSC_CTRL_EN_BITS if key == (0, 25) else []
@@ -382,7 +409,8 @@ def emit_sdc(placement, out_file):
             bits = mux_bits[mux_idx]
             for sel_bit in range(4):
                 f.write(f'set_case_analysis {bits[sel_bit]} TILE_00/CLK_{mux_idx}_{sel_bit}_SEL\n')
-        f.write('set_case_analysis 0 TILE_00/CLK_9_INV\n')
+        clk9_inv = int(bool(clock_sources.get(1, {}).get('inverted', 0)))
+        f.write(f'set_case_analysis {clk9_inv} TILE_00/CLK_9_INV\n')
         MEMORY_CLB_ROWS = {6, 8, 22, 24}
         for rbb_x, rbb_y in sorted(used_rbbs.keys()):
             prefix = f'TILE_00/RBB_{rbb_x}_{rbb_y}'
@@ -553,7 +581,7 @@ def emit_sdc(placement, out_file):
             gy = int(iob.get('gy', -1))
             direction = iob.get('dir', 'inout')
             for k in iob.get('inputs', []):
-                for reg, bit, value in input_bits(gx, gy, k, bool(iob.get('bram'))):
+                for reg, bit, value in input_bits(gx, gy, k, bool(iob.get('bram')), bool(iob.get('in_ff')), int(iob.get('in_ff_domain', 0))):
                     emit_direct_nvm_bit(f, reg, bit, value)
             if direction != 'output':
                 continue

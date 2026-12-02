@@ -22,7 +22,7 @@ fi
 
 TESTS=("$@")
 if [[ ${#TESTS[@]} -eq 0 ]]; then
-    TESTS=(blink io_tristate bram distram muxf_latch pll)
+    TESTS=(blink io_tristate bram distram muxf_latch pll srl negedge_clk slg_pll iob_ff ram32m)
 fi
 
 pass=0
@@ -91,6 +91,38 @@ elif name == "muxf_latch":
 elif name == "pll":
     tokens = {c["token"] for c in pl["clocks"]}
     assert "W1" in tokens, f"Expected W1 PLL clock, got {tokens}"
+
+elif name == "srl":
+    types = {r["ram_type"] for r in pl["rams"]}
+    assert types == {"SRL16E", "SRLC32E"}, f"Expected SRL16E & SRLC32E, got {types}"
+    # Verify bit-reversed 16-bit INIT slice packing on SRL16E (0xA53C -> rev16 = 0x3CA5 in BC[63:32])
+    for r in pl["rams"]:
+        rx, ry = 3 * r["sy"] + 1, 2 * r["sx"] + 2
+        if r["ram_type"] == "SRL16E":
+            bc_hi = sum(sdc.get(f"RBB_{rx}_{ry}/BC[{32 + i}]", 0) << i for i in range(16))
+            assert bc_hi == 0x3CA5, f"Expected rev16(0xA53C)=0x3CA5 in SRL16E BC[47:32], got 0x{bc_hi:04X}"
+
+elif name == "negedge_clk":
+    assert sdc.get("CLK_9_INV") == 1, f"Expected CLK_9_INV=1, got {sdc.get('CLK_9_INV')}"
+    inv_clks = [c for c in pl["clocks"] if c.get("inverted")]
+    assert len(inv_clks) == 1 and inv_clks[0]["domain"] == 1, f"Expected inverted domain-1 clock, got {pl['clocks']}"
+    assert any(r.get("clk_domain") == 1 for r in pl["rams"]), "Expected IS_WCLK_INVERTED RAM on domain 1"
+
+elif name == "slg_pll":
+    tokens = {c["token"] for c in pl["clocks"]}
+    assert {"W0", "W1"} <= tokens, f"Expected both W0 and W1 clocks, got {tokens}"
+    assert "SLG_PLL" in nlog or "PLL" in nlog
+
+elif name == "iob_ff":
+    out_ffs = [i for i in pl["iobs"] if i.get("out_ff")]
+    in_ffs = [i for i in pl["iobs"] if i.get("in_ff")]
+    assert len(out_ffs) == 1, f"Expected 1 packed output IOB FF (out_fab opted out), got {len(out_ffs)}"
+    assert len(in_ffs) == 1, f"Expected 1 packed input IOB FF, got {len(in_ffs)}"
+
+elif name == "ram32m":
+    bp = [r for r in pl["rams"] if r["ram_type"] == "RAM32M_BP"]
+    assert len(bp) == 2, f"Expected 2 RAM32M_BP bitplanes, got {len(bp)}"
+    assert len(pl["rams"]) == 10, f"Expected 10 total RAM sites (2 RAM32M_BP + 8 RAM32X1S), got {len(pl['rams'])}"
 PYEOF
     then
         echo "PASS [$t]"

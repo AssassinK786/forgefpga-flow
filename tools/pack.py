@@ -290,7 +290,7 @@ def direct_nvm_to_bitstream(signal):
 def _clk_mux_bits(x, y, layout):
     places = [(6, 25), (4, 26), (4, 27)] if layout == 'a' else [(4, 26), (4, 27), (4, 28)]
     return {sel: (*coords.trace_to_word_bit(x, y, bl, wl), False) for sel, (bl, wl) in enumerate(places)}
-_CLK_MUX_MAP = {'CLK_8_0_SEL': (5912, 17, False), 'CLK_8_2_SEL': (5934, 19, False), 'CLK_9_0_SEL': (5912, 14, False), 'CLK_9_1_SEL': (5923, 12, False), 'CLK_9_2_SEL': (5934, 12, False)}
+_CLK_MUX_MAP = {'CLK_8_0_SEL': (5912, 17, False), 'CLK_8_2_SEL': (5934, 19, False), 'CLK_9_0_SEL': (5912, 14, False), 'CLK_9_1_SEL': (5923, 12, False), 'CLK_9_2_SEL': (5934, 12, False), 'CLK_9_INV': (5956, 12, False)}
 for _mux, (_x, _y, _layout) in {4: (16, 13, 'a'), 5: (16, 14, 'b'), 6: (15, 15, 'a'), 7: (15, 17, 'b')}.items():
     for _sel, _place in _clk_mux_bits(_x, _y, _layout).items():
         _CLK_MUX_MAP[f'CLK_{_mux}_{_sel}_SEL'] = _place
@@ -300,7 +300,6 @@ for _n in range(10):
         sig = f'CLK_{_n}_{_m}_SEL'
         if sig not in _CLK_MUX_MAP:
             _CLK_MUX_DEFAULT.add(sig)
-_CLK_MUX_DEFAULT.add('CLK_9_INV')
 _CLK_MUX_RE = re.compile('^CLK_\\d+_\\d+_SEL$|^CLK_\\d+_INV$')
 _EDGE_MUX_ROW_BITS = {0: (10, 17), 1: (10, 12), 2: (10, 7), 3: (9, 26), 4: (9, 13), 5: (9, 0), 6: (8, 19), 7: (8, 20), 8: (7, 25), 9: (7, 26), 10: (7, 15), 11: (7, 2), 12: (6, 21), 13: (6, 8), 14: (5, 27), 15: (5, 30), 16: (5, 1), 17: (5, 4), 18: (4, 23), 19: (4, 10), 20: (3, 29), 21: (3, 16), 22: (3, 3), 23: (3, 4), 24: (2, 9), 25: (2, 10), 26: (1, 31), 27: (1, 18), 28: (1, 5), 29: (0, 24), 30: (0, 11), 31: (0, 6)}
 _EDGE_MUX_Y_BASE_WEST = {'MUX_O0': 2, 'MUX_O1': 9, 'MUX_SR': 17, 'MUX_CE': 26}

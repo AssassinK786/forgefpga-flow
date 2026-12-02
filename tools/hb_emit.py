@@ -46,7 +46,7 @@ def main():
             muxes.setdefault((m['sx'], m['sy'], m['slice']), {})['amx_sel'] = 1
     for r in placement.get('rams', []):
         rt = r['ram_type']
-        if rt == 'RAM64X1S':
+        if rt in ('RAM64X1S', 'SRLC32E'):
             muxes.setdefault((r['sx'], r['sy'], 2), {})['amx_sel'] = 1
         elif rt == 'RAM128X1S':
             muxes.setdefault((r['sx'], r['sy'], 1), {})['amx_sel'] = 1
@@ -106,6 +106,9 @@ def main():
                 x, y, slice_, k = (int(v) for v in m.groups())
                 parity = (from_lut + (k == 4) + u13_hops(parent, dst)) % 2
                 if (x, y) in rams_at:
+                    rt = rams_at[x, y]['ram_type']
+                    if rt in ('SRL16E', 'SRLC32E'):
+                        parity = (from_lut + (k < 4) + u13_hops(parent, dst)) % 2
                     rams_at[x, y]['xor'][slice_][k] = parity
                     if parity:
                         compensated.append(dst)
@@ -138,7 +141,10 @@ def main():
     tile_of = {(s['sx'], s['sy']): xy for xy, s in site.items()}
     for r in placement.get('rams', []):
         x, y = tile_of[r['sx'], r['sy']]
-        r['xi_inverted'] = [control.get(f'X{x}Y{y}/XI{sl}', 0) for sl in range(4)]
+        xi = [control.get(f'X{x}Y{y}/XI{sl}', 0) for sl in range(4)]
+        if r['ram_type'] == 'SRLC32E':
+            xi[2] ^= 1
+        r['xi_inverted'] = xi
     for ff in placement['ffs']:
         if ff['slot'] == 'OXQ' and ff['oaq_sel'] == 2:
             x, y = tile_of[ff['sx'], ff['sy']]

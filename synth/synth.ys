@@ -5,6 +5,7 @@
 # The cells the design maps to (Xilinx's LUTs, flip-flops and carries, and the BRAM), then the design.
 read_verilog -lib -specify +/xilinx/cells_sim.v +/xilinx/cells_xtra.v
 read_verilog -lib "@SYNTH@/bram_cells.v"
+read_verilog -lib "@SYNTH@/pll_cells.v"
 read_verilog -sv @SOURCES@
 hierarchy -top @TOP@
 proc
@@ -19,7 +20,7 @@ techmap -map +/techmap.v -map +/xilinx/arith_map.v -D LUT_SIZE=6
 
 # Fine synthesis: the flip-flops the fabric has, logic to 6-input LUTs, latches.
 synth -lut 6 -run fine:
-dfflegalize -cell $_SDFFE_PP0P_ 0 -cell $_SDFFE_PP1P_ 1 -cell $_DFFE_PP0P_ 0 -cell $_DFFE_PP1P_ 1 -cell $_DLATCH_PP0_ x
+dfflegalize -cell $_SDFFE_PP0P_ 0 -cell $_SDFFE_PP1P_ 1 -cell $_DFFE_PP0P_ 0 -cell $_DFFE_PP1P_ 1 -cell $_SDFFE_NP0P_ 0 -cell $_SDFFE_NP1P_ 1 -cell $_DFFE_NP0P_ 0 -cell $_DFFE_NP1P_ 1 -cell $_DLATCH_PP0_ x
 opt_merge
 abc -lut 6
 opt_merge
