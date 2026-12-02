@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 import os
 import re
 from bitgen.database import GRAPH

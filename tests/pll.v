@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
 module top(
     input pll_clk,
     input pll_lock,

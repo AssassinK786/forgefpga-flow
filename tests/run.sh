@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 # Regression test suite for forgefpga-flow.
 # Usage: ./tests/run.sh [--keep <dir>] [test_name...]
 

@@ -1,0 +1,156 @@
+# Everything a .pcf can configure for the SLG47910
+#
+# Port names such as led or button are examples: use the names of your design's ports.
+#
+#   set_io [options] <port> <pin>   connects a port of your design to a pin
+#   set_frequency <clock> <MHz>     the clock speed the timing check uses (default: 50 MHz)
+#
+# A line for a port your design does not have only gives a warning. Add -nowarn to hide it,
+# so one pin file can serve several designs:
+#set_io -nowarn led GPIO16
+
+
+##### Clocks #####
+#
+# The FPGA has two clock networks, so a design can use up to two clocks at the same time,
+# but not W1 and N0 together. Logic on the falling clock edge (negedge) uses the second
+# network.
+
+#set_io clk_en OSC_CTRL_EN       # switches the 50 MHz oscillator on: your design must set it to 1
+#set_io clk W0                   # the 50 MHz on-chip oscillator
+#set_io osc_ready OSC_READY      # input: 1 once the oscillator runs at a steady speed
+#set_io pll_clk W1               # the PLL's clock (only for the manual PLL, see PLL below)
+#set_io clk_n0 N0                # two more clock inputs
+#set_io clk_n1 N1
+
+#set_frequency clk 50            # check the timing of clock port clk at 50 MHz
+#set_frequency pll_clk 100
+
+
+##### PLL #####
+#
+# The PLL can either use the 50 MHz on-chip clock, or an external clock on GPIO2.
+#
+#   PLL clock = input clock * FBDIV / (REFDIV * POSTDIV1 * POSTDIV2)
+#
+#   FBDIV 16 to 400, REFDIV 1 to 63, POSTDIV1 and POSTDIV2 1 to 7 (make POSTDIV1 the larger)
+#   input clock * FBDIV / REFDIV must be 500 to 2000 MHz, and input clock / REFDIV at least 5 MHz
+#
+# The easy way: put an SLG_PLL in your design. It needs no lines in the pin file:
+#
+#   SLG_PLL #(.FBDIV(40), .REFDIV(2), .POSTDIV1(5), .POSTDIV2(4)) pll (
+#       .EN(1'b1), .CLKOUT(clk), .LOCK(locked)
+#   );
+#
+# The manual way: your design drives the PLL's settings through these pins, and takes its clock
+# from W1 (see Clocks above). All of them are outputs of your design, except pll_lock.
+
+#set_io pll_en       PLL_CTRL_EN              # 1 = PLL on
+#set_io pll_ref_sel  PLL_REF_CLK_SELECTION    # input clock: 0 = oscillator, 1 = clock on GPIO2
+#set_io pll_bypass   PLL_CTRL_BYPASS          # 1 = pass the input clock straight through
+#set_io pll_lock     PLL_LOCK                 # input: 1 once the PLL's clock is stable
+
+#set_io fbdiv[0]     PLL_CTRL_FBDIV[0]
+#set_io fbdiv[1]     PLL_CTRL_FBDIV[1]
+#set_io fbdiv[2]     PLL_CTRL_FBDIV[2]
+#set_io fbdiv[3]     PLL_CTRL_FBDIV[3]
+#set_io fbdiv[4]     PLL_CTRL_FBDIV[4]
+#set_io fbdiv[5]     PLL_CTRL_FBDIV[5]
+#set_io fbdiv[6]     PLL_CTRL_FBDIV[6]
+#set_io fbdiv[7]     PLL_CTRL_FBDIV[7]
+#set_io fbdiv[8]     PLL_CTRL_FBDIV[8]
+#set_io fbdiv[9]     PLL_CTRL_FBDIV[9]
+#set_io fbdiv[10]    PLL_CTRL_FBDIV[10]
+#set_io fbdiv[11]    PLL_CTRL_FBDIV[11]
+
+#set_io refdiv[0]    PLL_CTRL_REFDIV[0]
+#set_io refdiv[1]    PLL_CTRL_REFDIV[1]
+#set_io refdiv[2]    PLL_CTRL_REFDIV[2]
+#set_io refdiv[3]    PLL_CTRL_REFDIV[3]
+#set_io refdiv[4]    PLL_CTRL_REFDIV[4]
+#set_io refdiv[5]    PLL_CTRL_REFDIV[5]
+
+#set_io postdiv1[0]  PLL_CTRL_POSTDIV1[0]
+#set_io postdiv1[1]  PLL_CTRL_POSTDIV1[1]
+#set_io postdiv1[2]  PLL_CTRL_POSTDIV1[2]
+
+#set_io postdiv2[0]  PLL_CTRL_POSTDIV2[0]
+#set_io postdiv2[1]  PLL_CTRL_POSTDIV2[1]
+#set_io postdiv2[2]  PLL_CTRL_POSTDIV2[2]
+
+
+##### GPIO #####
+#
+# GPIO0 to GPIO18, numbered as in the FPGA's datasheet.
+#
+# A port on a GPIO can be an input, an output, or both (inout). Options, before or after
+# <port> <pin>:
+#
+#   -pullup 1x      built-in pull-up resistor, about 87 kΩ at 3.3 V (default)
+#   -pullup 2x      two pull-up resistors in parallel, about 44 kΩ at 3.3 V
+#   -pullup no      no pull-up resistor
+#   -drive 1x       normal output strength (default)
+#   -drive 2x       double output strength, for heavier loads
+#   -push_pull      the output drives both 0 and 1 (default)
+#   -open_drain     the output only drives 0; for a 1 it lets go of the pin
+#
+# The resistor values at 1.8 V and 2.5 V are in README.md. -pullup_resistor 1x|2x means the
+# same as -pullup 1x|2x. These settings are fixed once the FPGA is loaded.
+
+#set_io button GPIO0 -pullup 1x             # an input that reads 1 when nothing is connected
+#set_io sda    GPIO1 -open_drain -pullup 2x # an open-drain line, like I2C
+#set_io motor  GPIO8 -drive 2x              # an output with double strength
+#set_io data[0] GPIO9                       # buses: one line for each bit
+#set_io data[1] GPIO10
+
+#set_io gpio0  GPIO0
+#set_io gpio1  GPIO1
+#set_io gpio2  GPIO2                        # also the PLL's external clock input
+#set_io gpio3  GPIO3
+#set_io gpio4  GPIO4
+#set_io gpio5  GPIO5
+#set_io gpio6  GPIO6
+#set_io gpio7  GPIO7
+#set_io gpio8  GPIO8
+#set_io gpio9  GPIO9
+#set_io gpio10 GPIO10
+#set_io gpio11 GPIO11
+#set_io gpio12 GPIO12
+#set_io gpio13 GPIO13
+#set_io gpio14 GPIO14
+#set_io gpio15 GPIO15
+#set_io gpio16 GPIO16
+#set_io gpio17 GPIO17
+#set_io gpio18 GPIO18
+
+
+##### Block RAM #####
+#
+# You do not need these: a memory (array) in your Verilog or VHDL is automatically mapped to BRAM.
+# To wire one of the eight 512 x 8 bit RAM slices yourself, connect its pins to your ports.
+# Slice <k> is 0 to 7; pins starting with N are active low (0 = on).
+#
+#   write side:  BRAM<k>_NWEN  BRAM<k>_NWCLKEN  BRAM<k>_WADDR[0..8]  BRAM<k>_WDATA[0..7]
+#   read side:   BRAM<k>_NREN  BRAM<k>_NRCLKEN  BRAM<k>_RADDR[0..8]  BRAM<k>_RDATA[0..7]
+#                (RDATA are inputs of your design, all other pins outputs)
+#   BRAM<k>_RATIO[0..1]   data width: 0 = 512 x 8, 1 = 1024 x 4, 2 = 2048 x 2, 3 = 4096 x 1 bits
+#   BRAM<k>_WCLKINV  BRAM<k>_RCLKINV   1 = write or read on the falling clock edge
+#   BRAM<k>_PD                         1 = slice switched off, to save power
+#
+# The clocks: BRAM_N_WCLK and BRAM_N_RCLK for slices 0 to 3, BRAM_S_WCLK and BRAM_S_RCLK for 4 to 7.
+# Each takes a port that carries one of the clocks from Clocks above.
+
+#set_io ram_nwen     BRAM0_NWEN
+#set_io ram_waddr[0] BRAM0_WADDR[0]
+#set_io ram_wdata[0] BRAM0_WDATA[0]
+#set_io ram_rdata[0] BRAM0_RDATA[0]
+#set_io ram_wclk     BRAM_N_WCLK
+
+
+##### Other Pads #####
+#
+# The FPGA's core has connections (pads) all along its edge, named RBB_<row>_<col>. The GPIO
+# pins are some of them: GPIO0 is RBB_0_6, for example. The electrical options under GPIO
+# only work on GPIO pins.
+
+#set_io x RBB_0_6

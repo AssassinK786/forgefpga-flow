@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 """usage: mcu_image.py <bitstream_mcu.bin> <bitstream_spi.bin>"""
 import struct
 import sys

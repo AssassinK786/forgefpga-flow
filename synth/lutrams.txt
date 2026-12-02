@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 # Distributed RAM (LUTRAM) on the SLG47910's 40 RBB6M memory sites.
 
 ram distributed $__SLG47910_RAM32X1S_ {

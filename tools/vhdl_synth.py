@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 """Synthesize VHDL sources to Verilog via GHDL for Yosys."""
 
 import argparse

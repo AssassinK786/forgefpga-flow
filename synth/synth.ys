@@ -1,33 +1,51 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Synthesis for the SLG47910. flow.sh writes this to <out dir>/synth.ys with @TOP@, @SOURCES@ and
-# @SYNTH@ (this folder) filled in, and runs it there: yosys -s synth.ys
 
-# The cells the design maps to (Xilinx's LUTs, flip-flops and carries, and the BRAM), then the design.
+# Yosys script that turns the design into a netlist of the SLG47910's logic cells
+# flow.sh fills in @TOP@ (top module), @SOURCES@ (design files) and @SYNTH@ (this folder),
+# writes the result to <out dir>/synth.ys and runs it there with: yosys -s synth.ys
+
+
+# 1. Read the design
+# The cells the design can use by name are read first, as a library: Xilinx-style LUTs,
+# flip-flops, LUT RAM and carry chains, and the chip's own block RAM and PLL.
 read_verilog -lib -specify +/xilinx/cells_sim.v +/xilinx/cells_xtra.v
 read_verilog -lib "@SYNTH@/bram_cells.v"
 read_verilog -lib "@SYNTH@/pll_cells.v"
 read_verilog -sv @SOURCES@
+
 hierarchy -top @TOP@
 proc
 flatten
 tribuf -logic
 
-# Coarse synthesis, then memories to BRAMs / distributed LUTRAMs and arithmetic to carry chains.
+
+# 2. Memories and arithmetic
+# Generic synthesis, then memories become block RAM or LUT RAM, and adders become carry chains.
 synth -top @TOP@ -flatten -run :fine
 memory_libmap -lib "@SYNTH@/brams.txt" -lib "@SYNTH@/lutrams.txt"
 techmap -map "@SYNTH@/bram_map.v" -map "@SYNTH@/lutram_map.v"
 techmap -map +/techmap.v -map +/xilinx/arith_map.v -D LUT_SIZE=6
 
-# Fine synthesis: the flip-flops the fabric has, logic to 6-input LUTs, latches.
+
+# 3. Logic, flip-flops and latches
 synth -lut 6 -run fine:
+
+# Only use flip-flop types the chip has: rising or falling clock edge, with clock enable,
+# and an optional reset to 0 or 1 (synchronous or asynchronous). Also latches.
 dfflegalize -cell $_SDFFE_PP0P_ 0 -cell $_SDFFE_PP1P_ 1 -cell $_DFFE_PP0P_ 0 -cell $_DFFE_PP1P_ 1 -cell $_SDFFE_NP0P_ 0 -cell $_SDFFE_NP1P_ 1 -cell $_DFFE_NP0P_ 0 -cell $_DFFE_NP1P_ 1 -cell $_DLATCH_PP0_ x
+
+# Logic into 6-input LUTs
 opt_merge
 abc -lut 6
 opt_merge
+
+# Map latches, LUTs and flip-flops to the chip's cells
 techmap -map "@SYNTH@/latch_map.v"
 techmap -D LUT_WIDTH=6 -map +/xilinx/lut_map.v -map +/xilinx/ff_map.v
 clean
 
-# The netlist for nextpnr: every module but the top as a black box.
+
+# 4. Write the netlist for nextpnr
+# Every module except the top one is kept as a black box (a cell nextpnr places as is).
 blackbox =* =A:top %d
 write_json netlist.json

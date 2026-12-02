@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
 module top(
     input clk,
     output OSC_CTRL_EN,

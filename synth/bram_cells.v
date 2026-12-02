@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
 (* blackbox *)
 module SLG_BRAM #(parameter SLICE = -1) (
 	input WCLK, input RCLK,

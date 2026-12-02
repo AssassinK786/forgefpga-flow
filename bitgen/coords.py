@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 WORDS = 11264
 ROWS = 1024
 

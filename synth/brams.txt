@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 ram block $__SLG47910_BRAM_ {
 	abits 9;
 	widths 8 global;

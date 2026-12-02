@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
 // Map memory_libmap distributed RAM cells to SLG47910 LUTRAM primitives.
 
 module $__SLG47910_RAM32X1S_ (

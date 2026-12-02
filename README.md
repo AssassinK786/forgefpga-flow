@@ -45,6 +45,8 @@ mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,boost,eigen3,python}`):
 
 # How pin-mapping works
 
+[reference.pcf](reference.pcf) lists everything a pin file can set, ready to copy.
+
 The pin file is a PCF, the format of the iCE40 tools (`set_io`, `-nowarn`,
 `set_frequency`), with this chip's pins:
 
@@ -57,6 +59,20 @@ GPIO0-18 support per-pin electrical options on `set_io` (placed before or after
 `<port> <pin>`): `-pullup <no|yes|1x|2x>` (default `1x`), `-pullup_resistor <1x|2x>`,
 `-drive <1x|2x>` (default `1x`), `-open_drain`, and `-push_pull` (default), as
 well as tristate outputs and bidirectional `inout` ports.
+
+`-pullup 1x` turns on one built-in pull-up resistor, `-pullup 2x` a second one in parallel,
+so 2x pulls about twice as hard (`yes` is `1x`, `no` turns both off). The resistance depends
+on the I/O voltage (VDDIO); typical values, with the range in brackets:
+
+| VDDIO | `-pullup 1x`       | `-pullup 2x`      |
+|-------|--------------------|-------------------|
+| 1.8 V | 190 kΩ (124–256)   | 95 kΩ (64–127)    |
+| 2.5 V | 119 kΩ (79–165)    | 59 kΩ (40–82)     |
+| 3.3 V | 87 kΩ (62–115)     | 44 kΩ (32–57)     |
+
+`-drive 2x` likewise adds a second output driver to the pin. These settings are fixed once the
+bitstream is loaded; only the output and its enable can change while the design runs.
+Source: SLG47910 datasheet, Rev 1.06, section 3.3.2 and Table 8.
 
 The clock inputs are W0 (the oscillator), W1 (the PLL), N0 and N1; `negedge`
 flip-flops and `IS_WCLK_INVERTED`/`IS_CLK_INVERTED` RAM/SRL primitives are

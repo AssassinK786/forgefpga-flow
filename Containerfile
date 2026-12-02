@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 FROM docker.io/library/ubuntu:24.04@sha256:496754492fb28b4d3049432f2ca787449331e23fb14f0dd3fffea86bf5a93eb4
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         build-essential cmake ninja-build git ca-certificates make python3 python3-venv \
-        ghdl-mcode \
+        ghdl-mcode iverilog \
         libboost-dev libboost-filesystem-dev libboost-program-options-dev \
         libboost-thread-dev libboost-iostreams-dev libeigen3-dev \
     && rm -rf /var/lib/apt/lists/*
