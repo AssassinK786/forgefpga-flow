@@ -10,8 +10,8 @@ from dataclasses import dataclass, field, asdict
 from typing import Optional
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from bitgen.database import GRAPH
-ARCH_DIR = str(GRAPH)
-DELIMITER = '@^#$a~%_!D+=/>,-@'
+GRAPH_PATH = str(GRAPH)
+_PIN_NAME = re.compile('^SP_L(\\d+)_(\\d+)_(\\d+)_p(\\d+)$')
 
 @dataclass
 class RoutingNode:
@@ -37,18 +37,6 @@ class Edge:
     cost: int
 
 @dataclass
-class PinDef:
-    kind: str
-    rbb_type: int
-    pin_num: int
-
-@dataclass
-class RBBType:
-    name: str
-    cell_type: str
-    pins: list
-
-@dataclass
 class RoutingGraph:
     num_nodes: int = 0
     num_edges: int = 0
@@ -58,167 +46,27 @@ class RoutingGraph:
     sitepin_nodes: dict = field(default_factory=dict)
     out_edges: dict = field(default_factory=dict)
     in_edges: dict = field(default_factory=dict)
-    rbb_types: list = field(default_factory=list)
     grid_to_routing: dict = field(default_factory=dict)
     site_to_pins: dict = field(default_factory=dict)
 
-def _strip_encwrap(lines):
-    lines = [l.rstrip('\n').rstrip('\r') for l in lines]
-    if not any((l.startswith(DELIMITER) for l in lines)):
-        yield from lines
-        return
-    started = False
-    for line in lines:
-        line = line.rstrip('\n').rstrip('\r')
-        if not started:
-            if line.startswith(DELIMITER):
-                rest = line[len(DELIMITER):]
-                started = True
-                if rest:
-                    yield rest
-            continue
-        if line.startswith(DELIMITER):
-            break
-        yield line
-
-def parse_rgraph(path):
-    out_edges = {}
-    in_edges = {}
+def build_graph(path=None):
+    path = path or GRAPH_PATH
     with open(path) as f:
-        lines = list(_strip_encwrap(f))
-    num_nodes = num_edges = None
-    m = re.match('D\\s+(\\d+)\\s+E\\s+(\\d+)', lines[0]) if lines else None
-    if m:
-        num_nodes, num_edges = (int(m.group(1)), int(m.group(2)))
-        lines = lines[1:]
-    cur_node = -1
-    edge_count = 0
-    for line in lines:
-        if line.startswith('++'):
-            cur_node += 1
-            rest = line[2:]
-        elif line.startswith('+'):
-            gt = line.index('>')
-            new_id = int(line[1:gt])
-            cur_node = new_id
-            rest = line[gt + 1:]
-        else:
-            rest = line
-        m = re.match('(\\d+)=(-?\\d+)', rest)
-        if not m:
-            continue
-        dst = int(m.group(1))
-        cost = int(m.group(2))
-        if cur_node not in out_edges:
-            out_edges[cur_node] = []
-        out_edges[cur_node].append((dst, cost))
-        if dst not in in_edges:
-            in_edges[dst] = []
-        in_edges[dst].append((cur_node, cost))
-        edge_count += 1
-    if num_edges is not None and edge_count != num_edges:
-        print(f'WARNING: parsed {edge_count} edges, header says {num_edges}', file=sys.stderr)
-    if num_nodes is None:
-        num_nodes = 1 + max(max(out_edges), max(in_edges))
-        num_edges = edge_count
-    return (num_nodes, num_edges, out_edges, in_edges)
-
-def parse_rnode2sm(path):
-    nodes = {}
-    with open(path) as f:
-        lines = list(_strip_encwrap(f))
-    m = re.match('\\[(\\d+),(\\d+)\\)', lines[0])
-    if m:
-        start_id, end_id = (int(m.group(1)), int(m.group(2)))
-        lines = lines[1:]
-    else:
-        start_id = 0
-        end_id = start_id + len([l for l in lines if l.strip()])
-    for i, line in enumerate(lines):
-        node_id = start_id + i
-        if node_id >= end_id:
-            break
-        parts = line.split()
-        if len(parts) != 2:
-            continue
-        coords, sm_name = parts
-        x, y = coords.split(',')
-        nodes[node_id] = RoutingNode(node_id=node_id, grid_x=int(x), grid_y=int(y), sm_name=sm_name)
-    return (nodes, start_id, end_id)
-
-def parse_rnode2sitepin(path):
-    nodes = {}
-    with open(path) as f:
-        lines = list(_strip_encwrap(f))
-    m = re.match('\\[(\\d+),(\\d+)\\)', lines[0])
-    if m:
-        start_id, end_id = (int(m.group(1)), int(m.group(2)))
-        lines = lines[1:]
-    else:
-        start_id = 40960
-        end_id = start_id + len([l for l in lines if l.strip()])
-    for i, line in enumerate(lines):
-        node_id = start_id + i
-        if node_id >= end_id:
-            break
-        parts = line.split()
-        if len(parts) != 3:
-            continue
-        grid_coords, site_ref, pin_idx = parts
-        gx, gy = grid_coords.split(',')
-        sm = re.match('(\\d+),(\\d+)L(\\d+)', site_ref)
-        if not sm:
-            print(f'WARNING: bad site ref {site_ref!r} at node {node_id}', file=sys.stderr)
-            continue
-        nodes[node_id] = SitePinNode(node_id=node_id, grid_x=int(gx), grid_y=int(gy), site_x=int(sm.group(1)), site_y=int(sm.group(2)), site_type=int(sm.group(3)), pin_index=int(pin_idx))
-    return (nodes, start_id, end_id)
-
-def parse_timing_def(path):
-    rbb_types = []
-    with open(path) as f:
-        lines = list(_strip_encwrap(f))
-    current = None
-    for line in lines:
-        line = line.strip()
-        if not line or line.startswith('#'):
-            if current:
-                rbb_types.append(current)
-                current = None
-            continue
-        m = re.match('I\\s+(\\w+)\\s+\\((\\w+)\\)\\s*;', line)
+        data = json.load(f)
+    routing_nodes, sitepin_nodes = ({}, {})
+    for w in data['wires']:
+        nid, x, y, name = (w['id'], w['x'], w['y'], w['name'])
+        m = _PIN_NAME.match(name)
         if m:
-            if current:
-                rbb_types.append(current)
-            current = RBBType(name=m.group(1), cell_type=m.group(2), pins=[])
-            continue
-        m = re.match('D\\s+([FTOI])(\\d+),(\\d+)\\s*;', line)
-        if m and current:
-            current.pins.append(PinDef(kind=m.group(1), rbb_type=int(m.group(2)), pin_num=int(m.group(3))))
-            continue
-    if current:
-        rbb_types.append(current)
-    return rbb_types
-
-def build_graph(arch_dir=None):
-    if arch_dir is None:
-        arch_dir = ARCH_DIR
-    rgraph_path = os.path.join(arch_dir, 'minplacer.rgraph_def')
-    sm_path = os.path.join(arch_dir, 'minplacer.rnode2sm_def')
-    sitepin_path = os.path.join(arch_dir, 'minplacer.rnode2sitepin_def')
-    timing_path = os.path.join(arch_dir, 'minplacer.timing_def')
-    print('Parsing routing graph...', file=sys.stderr)
-    num_nodes, num_edges, out_edges, in_edges = parse_rgraph(rgraph_path)
-    print(f'  {num_nodes} nodes, {num_edges} edges', file=sys.stderr)
-    print('Parsing routing node -> SM mapping...', file=sys.stderr)
-    routing_nodes, rn_start, rn_end = parse_rnode2sm(sm_path)
-    print(f'  {len(routing_nodes)} routing nodes [{rn_start}..{rn_end})', file=sys.stderr)
-    print('Parsing site pin nodes...', file=sys.stderr)
-    sitepin_nodes, sp_start, sp_end = parse_rnode2sitepin(sitepin_path)
-    print(f'  {len(sitepin_nodes)} site pin nodes [{sp_start}..{sp_end})', file=sys.stderr)
-    print('Parsing timing definitions...', file=sys.stderr)
-    rbb_types = parse_timing_def(timing_path)
-    print(f'  {len(rbb_types)} RBB types, {sum((len(r.pins) for r in rbb_types))} total pins', file=sys.stderr)
-    graph = RoutingGraph(num_nodes=num_nodes, num_edges=num_edges, num_routing_nodes=len(routing_nodes), num_sitepin_nodes=len(sitepin_nodes), routing_nodes=routing_nodes, sitepin_nodes=sitepin_nodes, out_edges=out_edges, in_edges=in_edges, rbb_types=rbb_types)
+            sitepin_nodes[nid] = SitePinNode(node_id=nid, grid_x=x, grid_y=y, site_x=int(m.group(2)), site_y=int(m.group(3)), site_type=int(m.group(1)), pin_index=int(m.group(4)))
+        else:
+            routing_nodes[nid] = RoutingNode(node_id=nid, grid_x=x, grid_y=y, sm_name=name)
+    out_edges, in_edges = ({}, {})
+    for p in data['pips']:
+        src, dst, cost = (p['src'], p['dst'], p['cost'])
+        out_edges.setdefault(src, []).append((dst, cost))
+        in_edges.setdefault(dst, []).append((src, cost))
+    graph = RoutingGraph(num_nodes=len(data['wires']), num_edges=len(data['pips']), num_routing_nodes=len(routing_nodes), num_sitepin_nodes=len(sitepin_nodes), routing_nodes=routing_nodes, sitepin_nodes=sitepin_nodes, out_edges=out_edges, in_edges=in_edges)
     _build_lookups(graph)
     return graph
 
@@ -307,44 +155,23 @@ def print_summary(graph):
     print(f'  Routing -> Routing: {routing_to_routing}')
     print(f'  Routing -> SitePin: {routing_to_site}')
     print(f'  SitePin -> Routing: {site_to_routing}')
-    print()
-    if graph.rbb_types:
-        print(f'RBB types ({len(graph.rbb_types)}):')
-        for rbb in graph.rbb_types:
-            kinds = {}
-            for p in rbb.pins:
-                kinds[p.kind] = kinds.get(p.kind, 0) + 1
-            kind_str = ', '.join((f'{k}={v}' for k, v in sorted(kinds.items())))
-            print(f'  {rbb.name} ({rbb.cell_type}): {len(rbb.pins)} pins ({kind_str})')
-    print()
-    for rbb in graph.rbb_types:
-        if rbb.cell_type == 'RBB_6L':
-            print(f'Pin mapping for {rbb.name} ({rbb.cell_type}):')
-            by_kind = {}
-            for p in rbb.pins:
-                by_kind.setdefault(p.kind, []).append(p.pin_num)
-            for kind in sorted(by_kind.keys()):
-                pins = sorted(by_kind[kind])
-                kind_name = {'F': 'FF', 'T': 'Through', 'O': 'Output', 'I': 'Input'}
-                print(f'  {kind_name.get(kind, kind)} ({kind}): pins {min(pins)}-{max(pins)} ({len(pins)} pins)')
-            break
 
 def export_json(graph, path):
-    data = {'num_nodes': graph.num_nodes, 'num_edges': graph.num_edges, 'num_routing_nodes': graph.num_routing_nodes, 'num_sitepin_nodes': graph.num_sitepin_nodes, 'routing_nodes': {str(nid): {'grid_x': n.grid_x, 'grid_y': n.grid_y, 'sm_name': n.sm_name} for nid, n in graph.routing_nodes.items()}, 'sitepin_nodes': {str(nid): {'grid_x': n.grid_x, 'grid_y': n.grid_y, 'site_x': n.site_x, 'site_y': n.site_y, 'site_type': n.site_type, 'pin_index': n.pin_index} for nid, n in graph.sitepin_nodes.items()}, 'edges': [{'src': src, 'dst': dst, 'cost': cost} for src, edges in sorted(graph.out_edges.items()) for dst, cost in edges], 'rbb_types': [{'name': r.name, 'cell_type': r.cell_type, 'pins': [{'kind': p.kind, 'rbb_type': p.rbb_type, 'pin_num': p.pin_num} for p in r.pins]} for r in graph.rbb_types]}
+    data = {'num_nodes': graph.num_nodes, 'num_edges': graph.num_edges, 'num_routing_nodes': graph.num_routing_nodes, 'num_sitepin_nodes': graph.num_sitepin_nodes, 'routing_nodes': {str(nid): {'grid_x': n.grid_x, 'grid_y': n.grid_y, 'sm_name': n.sm_name} for nid, n in graph.routing_nodes.items()}, 'sitepin_nodes': {str(nid): {'grid_x': n.grid_x, 'grid_y': n.grid_y, 'site_x': n.site_x, 'site_y': n.site_y, 'site_type': n.site_type, 'pin_index': n.pin_index} for nid, n in graph.sitepin_nodes.items()}, 'edges': [{'src': src, 'dst': dst, 'cost': cost} for src, edges in sorted(graph.out_edges.items()) for dst, cost in edges]}
     with open(path, 'w') as f:
         json.dump(data, f, separators=(',', ':'))
     print(f'Exported {path} ({os.path.getsize(path) / 1024 / 1024:.1f} MB)', file=sys.stderr)
 
 def cmd_summary(args):
-    graph = build_graph(args.arch_dir)
+    graph = build_graph(args.graph)
     print_summary(graph)
 
 def cmd_export(args):
-    graph = build_graph(args.arch_dir)
+    graph = build_graph(args.graph)
     export_json(graph, args.output)
 
 def cmd_node(args):
-    graph = build_graph(args.arch_dir)
+    graph = build_graph(args.graph)
     nid = args.node_id
     sp_start = min(graph.sitepin_nodes.keys()) if graph.sitepin_nodes else graph.num_nodes
     if nid in graph.routing_nodes:
@@ -372,7 +199,7 @@ def cmd_node(args):
         print(f'    <- {src} (cost={cost}) {label}')
 
 def cmd_site(args):
-    graph = build_graph(args.arch_dir)
+    graph = build_graph(args.graph)
     sp_start = min(graph.sitepin_nodes.keys()) if graph.sitepin_nodes else graph.num_nodes
     m = re.match('(\\d+),(\\d+)L(\\d+)', args.site)
     if not m:
@@ -394,7 +221,7 @@ def cmd_site(args):
         print(f'  pin {pin_idx:2d}: node {nid}, grid ({node.grid_x},{node.grid_y}), {direction}, {len(out)} out, {len(inp)} in')
 
 def cmd_path(args):
-    graph = build_graph(args.arch_dir)
+    graph = build_graph(args.graph)
     sp_start = min(graph.sitepin_nodes.keys()) if graph.sitepin_nodes else graph.num_nodes
     import heapq
     src, dst = (args.src, args.dst)
@@ -429,7 +256,7 @@ def cmd_path(args):
         print(f'  {nid} {label}')
 
 def cmd_layout(args):
-    graph = build_graph(args.arch_dir)
+    graph = build_graph(args.graph)
     grid = {}
     for nid, n in graph.sitepin_nodes.items():
         key = (n.site_x, n.site_y, n.site_type)
@@ -501,7 +328,7 @@ def _node_label(graph, nid, sp_start):
 
 def main():
     parser = argparse.ArgumentParser(description='EFLX Routing Graph Tool')
-    parser.add_argument('--arch-dir', default=ARCH_DIR, help='Directory of the routing graph files')
+    parser.add_argument('--graph', default=GRAPH_PATH, help='The routing graph (graph.json)')
     sub = parser.add_subparsers(dest='command')
     sub.add_parser('summary', help='Print routing graph summary')
     p_export = sub.add_parser('export', help='Export graph as JSON')

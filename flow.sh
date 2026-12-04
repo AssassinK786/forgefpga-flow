@@ -93,10 +93,6 @@ ys=${ys//@SOURCES@/"${ysrcs% }"}
 ys=${ys//@SYNTH@/"$(convert_to_yosys_path "$REPO/synth")"}
 printf '%s\n' "$ys" >"$OUT/synth.ys"
 
-# Rebuild the chipdb, when the database or the Python tools that read it have changed
-[[ -z $(find "$REPO/db/slg47910" "$REPO/tools" "$REPO/bitgen" -type f \( -path "$REPO/db/*" -o -name '*.py' \) \
-	-newer "$REPO/build/chipdb.json" -print -quit 2>/dev/null) ]] || rm -f "$REPO/build/chipdb.json"
-
 if [[ $ENGINE == native ]]; then
 
 	# When no container is used, we use the host's Yosys plus a

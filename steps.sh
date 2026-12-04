@@ -11,11 +11,10 @@ REPO=$(cd "$(dirname "$0")" && pwd)
 PINS=$1
 TOP=${2:-top}
 TOOLS=$REPO/tools
-CHIPDB=$REPO/build/chipdb.json
+CHIPDB=$REPO/db/slg47910/graph.json
 
 export FORGEFPGA=$REPO/db
 
-[[ -f $CHIPDB ]] || python3 "$TOOLS/gen_chipdb.py" -o "$CHIPDB"
 if [[ -f vhdl_sources.txt ]]; then
     python3 "$TOOLS/vhdl_synth.py" --top "$TOP" --out vhdl_synth.v --list vhdl_sources.txt
 fi

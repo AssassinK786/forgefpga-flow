@@ -729,8 +729,6 @@ def verify_bitstream(packed_words, reference_path):
     return (n_match, n_mismatch, mismatches)
 _AXI_PERM_CACHE: list[int] | None = None
 _AXI_PERM_PATH = DB / 'axi_perm.bin'
-_AXI_BASELINE_BITS_CACHE: list[int] | None = None
-_AXI_BASELINE_PATH = DB / 'axi_perm.baseline.bin'
 _MCU_PREAMBLE_ZEROS = 1280
 _MCU_SYNC_WORD = 2854420241
 _MCU_FIXED_HEADER = bytes([0, 0, 0, 0, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
@@ -745,29 +743,14 @@ def _load_axi_perm() -> list[int]:
     if data[:4] != b'AXIP':
         raise ValueError(f'{_AXI_PERM_PATH}: bad magic')
     n = struct.unpack_from('<I', data, 4)[0]
-    _AXI_PERM_CACHE = list(struct.unpack_from(f'<{n}i', data, 8))
+    perm = list(struct.unpack_from(f'<{n}i', data, 8))
+    if n != BITSTREAM_WORDS * 32 or min(perm) < 0:
+        raise ValueError(f'{_AXI_PERM_PATH}: not a mapping of all {BITSTREAM_WORDS * 32} bits')
+    _AXI_PERM_CACHE = perm
     return _AXI_PERM_CACHE
-
-def _load_axi_baseline_bits() -> list[int]:
-    global _AXI_BASELINE_BITS_CACHE
-    if _AXI_BASELINE_BITS_CACHE is not None:
-        return _AXI_BASELINE_BITS_CACHE
-    if not _AXI_BASELINE_PATH.exists():
-        raise FileNotFoundError(f'AXI baseline not found: {_AXI_BASELINE_PATH}\nRun tools/find_axi_perm.py or rebuild tools/axi_perm.baseline.bin.')
-    data = _AXI_BASELINE_PATH.read_bytes()
-    if len(data) != BITSTREAM_WORDS * 4:
-        raise ValueError(f'{_AXI_BASELINE_PATH}: expected {BITSTREAM_WORDS * 4} bytes, got {len(data)}')
-    bits = []
-    for i in range(BITSTREAM_WORDS):
-        w = struct.unpack_from('>I', data, i * 4)[0]
-        for b in range(31, -1, -1):
-            bits.append(w >> b & 1)
-    _AXI_BASELINE_BITS_CACHE = bits
-    return _AXI_BASELINE_BITS_CACHE
 
 def raw_to_axi(raw_words: list[int]) -> list[int]:
     perm = _load_axi_perm()
-    baseline_bits = _load_axi_baseline_bits()
     raw_bits = []
     for w in raw_words:
         w_be = struct.unpack('>I', struct.pack('<I', w))[0]
@@ -777,12 +760,7 @@ def raw_to_axi(raw_words: list[int]) -> list[int]:
     for word_idx in range(BITSTREAM_WORDS):
         w = 0
         for bit_idx in range(32):
-            axi_i = word_idx * 32 + bit_idx
-            raw_j = perm[axi_i]
-            if raw_j != -1:
-                w = w << 1 | raw_bits[raw_j]
-            else:
-                w = w << 1 | baseline_bits[axi_i]
+            w = w << 1 | raw_bits[perm[word_idx * 32 + bit_idx]]
         axi_words.append(w)
     return axi_words
 
