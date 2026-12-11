@@ -120,7 +120,10 @@ jobs:
 
       - name: Install build dependencies (macOS)
         if: runner.os == 'macOS'
-        run: brew install cmake ninja boost eigen
+        # coreutils: steps.sh calls `timeout`, which macOS does not ship.
+        run: |
+          brew install cmake ninja boost eigen coreutils
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
 
       - name: Set up MSYS2
         if: runner.os == 'Windows'
