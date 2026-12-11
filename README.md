@@ -59,6 +59,15 @@ mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,boost,eigen3,python}`):
 - `install-native.sh` builds nextpnr without LTO on Windows, as linking `bbasm` fails with
   MinGW GCC. You can use `USE_IPO=ON` to turn it back on.
 
+# CI
+
+`.github/workflows/ci.yml` runs the regression suite in the container. `.github/workflows/build.yml`
+builds the toolchain and runs the blink example three ways: in the container, natively on Linux,
+macOS and Windows (MSYS2), and compares each native bitstream with the container's. The bitstreams
+are uploaded as artifacts. nextpnr and the database are pinned by this repository's submodule commits
+and Yosys by `.github/versions.env`; to bump nextpnr and the database run
+`git submodule update --remote nextpnr db` and commit.
+
 # How pin-mapping works
 
 [reference.pcf](reference.pcf) lists everything a pin file can set, ready to copy.
