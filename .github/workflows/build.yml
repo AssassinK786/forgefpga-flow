@@ -90,7 +90,7 @@ jobs:
         id: pins
         shell: bash
         run: |
-          cat .github/versions.env >> "$GITHUB_ENV"
+          grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .github/versions.env >> "$GITHUB_ENV"
           echo "nextpnr=$(git rev-parse HEAD:nextpnr)" >> "$GITHUB_OUTPUT"
           echo "db=$(git rev-parse HEAD:db)" >> "$GITHUB_OUTPUT"
 
