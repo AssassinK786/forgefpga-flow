@@ -5,6 +5,20 @@ import json
 import re
 import sys
 
+
+def encode_ff_input(ff):
+    # Keep the default XI selection for an unrouted D input.
+    source = ff.pop('d_source') or 'XI'
+    if ff['slot'] == 'OXQ':
+        ff['oaq_sel'] = {'XI': 1, 'FFQ': 2, 'LUTLO': 4}[source]
+    else:
+        bit = {'XI': 1, 'CYO': 4, 'LUTO': 5}[source]
+        # Slice D lacks EXTRA_IN, so the remaining select bits shift down.
+        if ff['slice'] == 3:
+            bit -= 1
+        ff['aq1_sel'] = 1 << bit
+
+
 def main():
     chipdb, placement_in, routing_in, placement_out, routing_out = sys.argv[1:]
     db = json.load(open(chipdb))
@@ -14,6 +28,10 @@ def main():
     held = {iob['net'] for iob in placement['iobs'] if (iob['gx'], iob['gy']) == (25, 0)}
     constant = {}
     for lut in placement['luts']:
+        # Decode before testing for constant zero.
+        lut['init'] = int(lut['init'], 16)
+        if 'init_lower' in lut:
+            lut['init_lower'] = int(lut['init_lower'], 16)
         if lut['name'].startswith('$const_') and lut['name'] + '_o' in held:
             constant[lut['name'] + '_o'] = '$PACKER_VCC' if lut['init'] else '$PACKER_GND'
     placement['luts'] = [lut for lut in placement['luts'] if lut['name'] + '_o' not in constant]
@@ -30,6 +48,7 @@ def main():
         cell.update(site_type='L0', sx=s['sx'], sy=s['sy'])
     muxes = {}
     for ff in placement['ffs']:
+        encode_ff_input(ff)
         m = muxes.setdefault((ff['sx'], ff['sy'], ff['slice']), {})
         if ff['slot'] == 'OXQ':
             m.update(oaq_sel=ff['oaq_sel'], amx_sel=1 if ff['slice'] == 3 else 2)

@@ -12,6 +12,11 @@ designs) to the SPI bitstream a board loads.
 time, and again when nextpnr, db or the `Containerfile` change, then writes
 `<out dir>/bitstream_spi.bin`.
 
+When updating an existing checkout, run `git submodule update --init --recursive`
+and rebuild native installations with `./install-native.sh`. The bitstream tools
+require the pinned nextpnr's placement format with hexadecimal LUT truth tables
+and a `d_source` wire name for each flip-flop.
+
 # VHDL support
 
 `.vhd` and `.vhdl` files are synthesized through GHDL (`ghdl --synth`, defaulting
