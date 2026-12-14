@@ -15,6 +15,15 @@ CHIPDB=$REPO/db/slg47910/graph.json
 
 export FORGEFPGA=$REPO/db
 
+# macOS has no timeout(1) (it is in Homebrew's coreutils): without one, use Python.
+command -v timeout >/dev/null || timeout() {
+    python3 -c 'import subprocess, sys
+try:
+    sys.exit(subprocess.run(sys.argv[2:], timeout=float(sys.argv[1])).returncode)
+except subprocess.TimeoutExpired:
+    sys.exit(124)' "$@"
+}
+
 if [[ -f vhdl_sources.txt ]]; then
     python3 "$TOOLS/vhdl_synth.py" --top "$TOP" --out vhdl_synth.v --list vhdl_sources.txt
 fi

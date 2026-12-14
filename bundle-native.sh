@@ -40,6 +40,33 @@ linux*)
 	ldd "$BIN" | tee "$TREE/ldd.txt"
 	! grep -E 'not found' "$TREE/ldd.txt"
 	;;
+darwin*)
+	# Every dylib outside /usr/lib and /System (Homebrew's boost, zstd, ...), and what they need in turn,
+	# is copied to lib/. The binary finds them through @executable_path/../lib, the libraries through
+	# @loader_path.
+	non_system() { otool -L "$1" | awk 'NR>1{print $1}' | grep -vE '^(/usr/lib/|/System/|@)' || true; }
+	queue=("$BIN")
+	while [[ ${#queue[@]} -gt 0 ]]; do
+		f=${queue[0]}
+		queue=("${queue[@]:1}")
+		for dep in $(non_system "$f"); do
+			name=$(basename "$dep")
+			if [[ ! -e $TREE/lib/$name ]]; then
+				cp -L "$dep" "$TREE/lib/$name"
+				chmod u+w "$TREE/lib/$name"
+				install_name_tool -id "@rpath/$name" "$TREE/lib/$name"
+				install_name_tool -add_rpath @loader_path "$TREE/lib/$name"
+				queue+=("$TREE/lib/$name")
+			fi
+			install_name_tool -change "$dep" "@rpath/$name" "$f"
+		done
+	done
+	install_name_tool -add_rpath @executable_path/../lib "$BIN"
+	# Editing invalidates the signature, and arm64 binaries must be signed: ad hoc.
+	for f in "$TREE"/lib/*.dylib "$BIN"; do codesign --force -s - "$f"; done
+	otool -L "$BIN" "$TREE"/lib/*.dylib | tee "$TREE/otool.txt"
+	! grep -E '^\s+/(opt|usr/local)/' "$TREE/otool.txt"
+	;;
 *)
 	echo "bundle-native.sh: $OSTYPE is not supported yet" >&2
 	exit 1
