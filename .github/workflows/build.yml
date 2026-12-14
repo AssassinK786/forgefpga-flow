@@ -182,6 +182,9 @@ jobs:
   clean:
     name: clean (${{ matrix.os }})
     needs: native
+    # Run even if one native job did not finish (e.g. no macOS runner was assigned); each OS
+    # downloads only its own tree and fails on its own if that tree is missing.
+    if: ${{ !cancelled() }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -282,6 +285,8 @@ jobs:
   glibc:
     name: glibc (${{ matrix.image }})
     needs: native
+    # Only needs the Linux tree, so a missing macOS or Windows runner must not skip it.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     continue-on-error: ${{ matrix.probe }}
     strategy:
