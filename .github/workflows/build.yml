@@ -274,8 +274,94 @@ jobs:
             out/*.log
           if-no-files-found: error
 
+  # The Linux tree links against the glibc of the machine it runs on, which bundling cannot carry:
+  # a tree built on ubuntu-24.04 may need symbols newer than an older distribution has. This runs
+  # it in minimal images of older releases (only Python and Yosys from PyPI added) to find the
+  # oldest system it supports. The 20.04 and 11 images are probes of the floor: they may fail
+  # without failing the workflow, and the log says which symbol is missing.
+  glibc:
+    name: glibc (${{ matrix.image }})
+    needs: native
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.probe }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "ubuntu:22.04", tag: ubuntu-22.04, probe: false }
+          - { image: "debian:12", tag: debian-12, probe: false }
+          - { image: "ubuntu:20.04", tag: ubuntu-20.04, probe: true }
+          - { image: "debian:11", tag: debian-11, probe: true }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Download the installed tree
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: toolchain-Linux
+          path: dist
+
+      - name: Unpack it
+        run: tar -xf dist/native.tar -C dist
+
+      - name: Read the pinned versions
+        run: grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .github/versions.env >> "$GITHUB_ENV"
+
+      # The newest glibc and libstdc++ symbol versions the tree asks for.
+      - name: Symbol versions the tree needs
+        run: |
+          for kind in GLIBC GLIBCXX CXXABI; do
+            v=$(for f in dist/native/bin/nextpnr-himbaechel dist/native/lib/*.so*; do
+                  objdump -T "$f" 2>/dev/null | grep -o "${kind}_[0-9.]*" || true
+                done | sort -uV | tail -n 1)
+            echo "max $kind: $v"
+            echo "max $kind: $v" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "GLIBC versions needed, by file:"
+          for f in dist/native/bin/nextpnr-himbaechel dist/native/lib/*.so*; do
+            echo "  $(basename "$f"): $(objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
+          done
+
+      - name: Run the flow in ${{ matrix.image }}
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w -e YOWASP_YOSYS_VERSION -e DESIGN_TOP -e DESIGN_PINS \
+            -e DESIGN_SOURCES -e DEBIAN_FRONTEND=noninteractive "$IMAGE" bash -euxo pipefail -c '
+              . /etc/os-release; echo "$PRETTY_NAME, glibc $(ldd --version | head -n 1)"
+              apt-get update
+              apt-get install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates
+              ls /usr/lib/x86_64-linux-gnu | grep -ciE "boost|eigen" || true
+              python3 -m venv /opt/py
+              /opt/py/bin/pip install "yowasp-yosys==$YOWASP_YOSYS_VERSION"
+              mkdir -p /opt/bin
+              printf "#!/bin/sh\nexec /opt/py/bin/yowasp-yosys \"\$@\"\n" > /opt/bin/yosys
+              chmod +x /opt/bin/yosys
+              export PATH=/opt/bin:/w/dist/native/bin:$PATH
+              ldd /w/dist/native/bin/nextpnr-himbaechel
+              nextpnr-himbaechel --version
+              ENGINE=native ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
+            '
+
+      - name: Hand the files back
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" . || true
+
+      - name: Upload the bitstream
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bitstream-glibc-${{ matrix.tag }}
+          path: |
+            out/bitstream_spi.bin
+            out/*.log
+          if-no-files-found: error
+
   compare:
-    needs: [container, native, clean]
+    needs: [container, native, clean, glibc]
     if: ${{ !cancelled() && needs.container.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
@@ -298,8 +384,10 @@ jobs:
             echo "|---|---|---|"
             echo "| container | \`$(sha256sum "$ref" | cut -c1-16)\` | - |"
           } >> "$GITHUB_STEP_SUMMARY"
-          for build in native-Linux native-macOS native-Windows clean-Linux clean-macOS clean-Windows; do
+          for build in native-Linux native-macOS native-Windows clean-Linux clean-macOS clean-Windows \
+              glibc-ubuntu-22.04 glibc-debian-12 glibc-ubuntu-20.04 glibc-debian-11; do
             os=${build#*-}
+            [[ $build == glibc-* ]] && os=Linux
             dir=bitstreams/bitstream-$build
             f=$(find "$dir" -name bitstream_spi.bin 2>/dev/null | head -n 1)
             if [[ -z $f ]]; then
