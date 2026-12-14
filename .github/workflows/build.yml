@@ -288,13 +288,14 @@ jobs:
     # Only needs the Linux tree, so a missing macOS or Windows runner must not skip it.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
-    continue-on-error: ${{ matrix.probe }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - { image: "ubuntu:24.04", tag: ubuntu-24.04, probe: false }
           - { image: "debian:13", tag: debian-13, probe: false }
+          # Probes: a tree built on ubuntu-24.04 needs glibc 2.38, so these must fail at load.
+          # The job passes when they do, and fails if one starts loading (time to move the floor).
           - { image: "ubuntu:22.04", tag: ubuntu-22.04, probe: true }
           - { image: "debian:12", tag: debian-12, probe: true }
           - { image: "ubuntu:20.04", tag: ubuntu-20.04, probe: true }
@@ -339,7 +340,26 @@ jobs:
             echo "  $(basename "$f"): $(objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
           done
 
+      - name: Expect a load failure in ${{ matrix.image }}
+        if: matrix.probe
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set +e
+          out=$(docker run --rm -v "$PWD:/w" "$IMAGE" /w/dist/native/bin/nextpnr-himbaechel --version 2>&1)
+          rc=$?
+          set -e
+          echo "$out"
+          missing=$(grep -o "GLIBC_[0-9.]*' not found" <<<"$out" | tr -d "'" | sed 's/ not found//' | sort -uV | tr '\n' ' ')
+          if [ $rc -ne 0 ] && [ -n "$missing" ]; then
+            echo "$IMAGE: fails at load as expected, missing $missing" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::$IMAGE: expected a glibc load failure, got rc=$rc; the floor may have moved"
+            exit 1
+          fi
+
       - name: Run the flow in ${{ matrix.image }}
+        if: ${{ !matrix.probe }}
         env:
           IMAGE: ${{ matrix.image }}
         run: |
@@ -368,6 +388,7 @@ jobs:
         run: sudo chown -R "$(id -u):$(id -g)" . || true
 
       - name: Upload the bitstream
+        if: ${{ !matrix.probe }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bitstream-glibc-${{ matrix.tag }}
@@ -401,7 +422,7 @@ jobs:
             echo "| container | \`$(sha256sum "$ref" | cut -c1-16)\` | - |"
           } >> "$GITHUB_STEP_SUMMARY"
           for build in native-Linux native-macOS native-Windows clean-Linux clean-macOS clean-Windows \
-              glibc-ubuntu-24.04 glibc-debian-13 glibc-ubuntu-22.04 glibc-debian-12 glibc-ubuntu-20.04 glibc-debian-11; do
+              glibc-ubuntu-24.04 glibc-debian-13; do
             os=${build#*-}
             [[ $build == glibc-* ]] && os=Linux
             dir=bitstreams/bitstream-$build
