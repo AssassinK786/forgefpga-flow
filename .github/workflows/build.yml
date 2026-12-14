@@ -158,15 +158,13 @@ jobs:
 
       # The installed tree with its libraries bundled, for the clean job.
       - name: Bundle the installed tree
-        if: runner.os != 'Windows'
-        run: |
+                run: |
           if [[ $RUNNER_OS == Linux ]]; then sudo apt-get install -y --no-install-recommends patchelf; fi
           ./bundle-native.sh build/native dist/native
           tar -C dist -cf dist/native.tar native
 
       - name: Upload the installed tree
-        if: runner.os != 'Windows'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: toolchain-${{ runner.os }}
           path: dist/native.tar
@@ -185,10 +183,13 @@ jobs:
     name: clean (${{ matrix.os }})
     needs: native
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, macos-15, windows-2025]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -236,6 +237,19 @@ jobs:
           ! command -v brew
           ls /opt/homebrew 2>&1 || true
 
+      # MSYS2 is preinstalled on the image, but not on the PATH: take it away altogether. The flow's
+      # scripts run in Git Bash (not MSYS2), and the binary is first started from plain PowerShell.
+      - name: Remove MSYS2 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Test-Path C:\msys64) { Rename-Item C:\msys64 C:\msys64.off }
+          Get-ChildItem dist/native/bin | Select-Object Name, Length
+          $env:PATH -split ';' | Select-String -Pattern 'msys|ucrt64|mingw'
+          $env:PATH = "$PWD\dist\native\bin;$env:SystemRoot\System32;$env:SystemRoot"
+          & "$PWD\dist\native\bin\nextpnr-himbaechel.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "nextpnr-himbaechel.exe exited with $LASTEXITCODE" }
+
       - name: Show what the binary links to
         run: |
           if [[ $RUNNER_OS == Linux ]]; then ldd dist/native/bin/nextpnr-himbaechel; fi
@@ -244,8 +258,10 @@ jobs:
       - name: Run the flow
         env:
           ENGINE: native
-          NEXTPNR_BIN: ${{ github.workspace }}/dist/native/bin
+        shell: bash
         run: |
+          export NEXTPNR_BIN=$(cd dist/native/bin && pwd)
+          export PATH="$NEXTPNR_BIN:$PATH"
           nextpnr-himbaechel --version || true
           ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
 

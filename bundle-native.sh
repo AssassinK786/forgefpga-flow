@@ -67,6 +67,24 @@ darwin*)
 	otool -L "$BIN" "$TREE"/lib/*.dylib | tee "$TREE/otool.txt"
 	! grep -E '^\s+/(opt|usr/local)/' "$TREE/otool.txt"
 	;;
+msys* | cygwin*)
+	# The DLLs of the MSYS2 toolchain (libstdc++, libgcc, winpthread, boost, zlib, ...) go next to the
+	# executable, where Windows looks first. Windows' own DLLs (C:\\Windows) are left to the host.
+	ldd "$BIN" | awk '/=> \//{print $1, $3}' | while read -r name path; do
+		case ${path,,} in /c/windows/* | /windows/*) continue ;; esac
+		cp -L "$path" "$TREE/bin/$name"
+	done
+	# Carry in what the copied DLLs need, until nothing new turns up.
+	for _ in 1 2 3; do
+		for dll in "$TREE"/bin/*.dll; do
+			ldd "$dll" | awk '/=> \//{print $1, $3}' | while read -r name path; do
+				case ${path,,} in /c/windows/* | /windows/*) continue ;; esac
+				[[ -e $TREE/bin/$name ]] || cp -L "$path" "$TREE/bin/$name"
+			done
+		done
+	done
+	ls "$TREE/bin" | tee "$TREE/dlls.txt"
+	;;
 *)
 	echo "bundle-native.sh: $OSTYPE is not supported yet" >&2
 	exit 1
