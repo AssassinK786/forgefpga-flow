@@ -73,6 +73,13 @@ are uploaded as artifacts. nextpnr and the database are pinned by this repositor
 and Yosys by `.github/versions.env`; to bump nextpnr and the database run
 `git submodule update --remote nextpnr db` and commit.
 
+# Packaging
+
+`./bundle-native.sh build/native <destination>` copies the native build and the libraries it needs
+into a folder that runs on a machine without the build dependencies. CI tests it in a minimal container
+on Linux, and on clean macOS and Windows runners for releases or when the workflow is started by hand.
+On Linux the C library stays the host's: a package built on Ubuntu 24.04 needs glibc 2.38 or newer.
+
 # How pin-mapping works
 
 [reference.pcf](reference.pcf) lists everything a pin file can set, ready to copy.

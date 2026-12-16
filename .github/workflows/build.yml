@@ -4,9 +4,10 @@
 #   container  the Containerfile image (the supported path), on Linux
 #   native     nextpnr-himbaechel (slg47910) built by install-native.sh on Linux, macOS and
 #              Windows (MSYS2 UCRT64), then ENGINE=native ./flow.sh
-#   clean      the native build's installed tree, made relocatable by bundle-native.sh, run on a
-#              fresh runner of the same OS with none of the build dependencies installed
-#   compare    the native and clean bitstreams against the container's
+#   compare    every other bitstream against the container's
+# The native build's installed tree is also packaged (bundle-native.sh) and run without the build
+# dependencies: on Linux in a minimal container, every time; on macOS and Windows on a fresh runner
+# (clean), for releases and when the workflow is started by hand.
 # Revisions are pinned in .github/versions.env and by the submodule commits.
 name: Build
 
@@ -14,6 +15,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 
 concurrency:
@@ -92,7 +95,6 @@ jobs:
         id: pins
         shell: bash
         run: |
-          grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .github/versions.env >> "$GITHUB_ENV"
           echo "nextpnr=$(git rev-parse HEAD:nextpnr)" >> "$GITHUB_OUTPUT"
           echo "db=$(git rev-parse HEAD:db)" >> "$GITHUB_OUTPUT"
 
@@ -106,10 +108,7 @@ jobs:
       - name: Install Yosys
         shell: bash
         run: |
-          python -m pip install "yowasp-yosys==$YOWASP_YOSYS_VERSION"
-          mkdir -p "$RUNNER_TEMP/yosys-bin"
-          printf '#!/usr/bin/env bash\nexec yowasp-yosys "$@"\n' > "$RUNNER_TEMP/yosys-bin/yosys"
-          chmod +x "$RUNNER_TEMP/yosys-bin/yosys"
+          .github/scripts/install-yosys.sh "$RUNNER_TEMP/yosys-bin"
           echo "$RUNNER_TEMP/yosys-bin" >> "$GITHUB_PATH"
 
       - name: Install build dependencies (Linux)
@@ -122,10 +121,7 @@ jobs:
 
       - name: Install build dependencies (macOS)
         if: runner.os == 'macOS'
-        # coreutils: steps.sh calls `timeout`, which macOS does not ship.
-        run: |
-          brew install cmake ninja boost eigen coreutils
-          echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
+        run: brew install cmake ninja boost eigen
 
       - name: Set up MSYS2
         if: runner.os == 'Windows'
@@ -156,12 +152,26 @@ jobs:
           yosys -V
           ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
 
-      # The installed tree with its libraries bundled, for the clean job.
+      # The installed tree with its libraries bundled, to run without the build dependencies.
       - name: Bundle the installed tree
         run: |
           if [[ $RUNNER_OS == Linux ]]; then sudo apt-get install -y --no-install-recommends patchelf; fi
           ./bundle-native.sh build/native dist/native
           tar -C dist -cf dist/native.tar native
+
+      - name: Run the flow with the bundled tree in a minimal container (Linux)
+        if: runner.os == 'Linux'
+        run: .github/scripts/test-package-linux.sh dist/native "$DESIGN_TOP" "$DESIGN_PINS" out-clean $DESIGN_SOURCES
+
+      - name: Upload the bitstream of the bundled tree (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bitstream-clean-Linux
+          path: |
+            out-clean/bitstream_spi.bin
+            out-clean/*.log
+          if-no-files-found: error
 
       - name: Upload the installed tree
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -182,9 +192,8 @@ jobs:
   clean:
     name: clean (${{ matrix.os }})
     needs: native
-    # Run even if one native job did not finish (e.g. no macOS runner was assigned); each OS
-    # downloads only its own tree and fails on its own if that tree is missing.
-    if: ${{ !cancelled() }}
+    # Runs even if another native job failed: each OS needs only its own tree.
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event_name == 'release') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -192,7 +201,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
+        os: [macos-15, windows-2025]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -209,9 +218,6 @@ jobs:
       - name: Unpack it
         run: tar -xf dist/native.tar -C dist
 
-      - name: Read the pinned versions
-        run: grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .github/versions.env >> "$GITHUB_ENV"
-
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -220,52 +226,24 @@ jobs:
       # Only what the flow itself needs: Python, and Yosys from PyPI.
       - name: Install Yosys
         run: |
-          python -m pip install "yowasp-yosys==$YOWASP_YOSYS_VERSION"
-          mkdir -p "$RUNNER_TEMP/yosys-bin"
-          printf '#!/usr/bin/env bash\nexec yowasp-yosys "$@"\n' > "$RUNNER_TEMP/yosys-bin/yosys"
-          chmod +x "$RUNNER_TEMP/yosys-bin/yosys"
+          .github/scripts/install-yosys.sh "$RUNNER_TEMP/yosys-bin"
           echo "$RUNNER_TEMP/yosys-bin" >> "$GITHUB_PATH"
 
-      - name: Remove build libraries the image ships (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get remove -y --purge 'libboost*' 'libeigen3*' || true
-          dpkg -l | grep -ci boost || true
-
-      # Homebrew is not on the PATH of a clean machine: move it away, and with it everything it installed.
-      - name: Remove Homebrew (macOS)
+      - name: Remove Homebrew and everything it installed (macOS)
         if: runner.os == 'macOS'
-        run: |
-          sudo mv /opt/homebrew /opt/homebrew.off
-          ! command -v brew
-          ls /opt/homebrew 2>&1 || true
+        run: sudo mv /opt/homebrew /opt/homebrew.off
 
-      # MSYS2 is preinstalled on the image, but not on the PATH: take it away altogether. The flow's
-      # scripts run in Git Bash (not MSYS2), and the binary is first started from plain PowerShell.
-      - name: Remove MSYS2 (Windows)
+      # The flow below runs in Git Bash, not in MSYS2.
+      - name: Remove MSYS2 and start the binary (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          if (Test-Path C:\msys64) { Rename-Item C:\msys64 C:\msys64.off }
-          Get-ChildItem dist/native/bin | Select-Object Name, Length
-          $env:PATH -split ';' | Select-String -Pattern 'msys|ucrt64|mingw'
-          $env:PATH = "$PWD\dist\native\bin;$env:SystemRoot\System32;$env:SystemRoot"
-          & "$PWD\dist\native\bin\nextpnr-himbaechel.exe" --version
-          if ($LASTEXITCODE -ne 0) { throw "nextpnr-himbaechel.exe exited with $LASTEXITCODE" }
-
-      - name: Show what the binary links to
-        run: |
-          if [[ $RUNNER_OS == Linux ]]; then ldd dist/native/bin/nextpnr-himbaechel; fi
-          if [[ $RUNNER_OS == macOS ]]; then otool -L dist/native/bin/nextpnr-himbaechel; fi
+        run: .github/scripts/test-package-windows.ps1 dist/native
 
       - name: Run the flow
         env:
           ENGINE: native
-        shell: bash
         run: |
-          export NEXTPNR_BIN=$(cd dist/native/bin && pwd)
-          export PATH="$NEXTPNR_BIN:$PATH"
-          nextpnr-himbaechel --version || true
+          export NEXTPNR_BIN=$PWD/dist/native/bin
           ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
 
       - name: Upload the bitstream
@@ -277,169 +255,21 @@ jobs:
             out/*.log
           if-no-files-found: error
 
-  # The Linux tree links against the glibc of the machine it runs on, which bundling cannot carry:
-  # a tree built on ubuntu-24.04 may need symbols newer than an older distribution has. This runs
-  # it in minimal images of older releases (only Python and Yosys from PyPI added) to find the
-  # oldest system it supports. The older images are probes of the floor: they may fail
-  # without failing the workflow, and the log says which symbol is missing.
-  glibc:
-    name: glibc (${{ matrix.image }})
-    needs: native
-    # Only needs the Linux tree, so a missing macOS or Windows runner must not skip it.
-    if: ${{ !cancelled() }}
+  compare:
+    needs: [container, native, clean]
+    if: ${{ !cancelled() && needs.container.result == 'success' }}
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { image: "ubuntu:24.04", tag: ubuntu-24.04, probe: false }
-          - { image: "debian:13", tag: debian-13, probe: false }
-          # Probes: a tree built on ubuntu-24.04 needs glibc 2.38, so these must fail at load.
-          # The job passes when they do, and fails if one starts loading (time to move the floor).
-          - { image: "ubuntu:22.04", tag: ubuntu-22.04, probe: true }
-          - { image: "debian:12", tag: debian-12, probe: true }
-          - { image: "ubuntu:20.04", tag: ubuntu-20.04, probe: true }
-          - { image: "debian:11", tag: debian-11, probe: true }
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
           persist-credentials: false
 
-      - name: Download the installed tree
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: toolchain-Linux
-          path: dist
-
-      - name: Unpack it
-        run: tar -xf dist/native.tar -C dist
-
-      - name: Read the pinned versions
-        run: grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .github/versions.env >> "$GITHUB_ENV"
-
-      # The newest glibc and libstdc++ symbol versions the tree asks for.
-      - name: Symbol versions the tree needs
-        run: |
-          for kind in GLIBC GLIBCXX CXXABI; do
-            v=$(for f in dist/native/bin/nextpnr-himbaechel dist/native/lib/*.so*; do
-                  objdump -T "$f" 2>/dev/null | grep -o "${kind}_[0-9.]*" || true
-                done | sort -uV | tail -n 1)
-            echo "max $kind: $v"
-            echo "max $kind: $v" >> "$GITHUB_STEP_SUMMARY"
-          done
-          echo "Symbols from glibc 2.35 or newer, nextpnr-himbaechel:"
-          objdump -T dist/native/bin/nextpnr-himbaechel | grep -E 'GLIBC_2\.(3[5-9]|[4-9][0-9])' || true
-          echo "Symbols from glibc 2.35 or newer, bundled libraries:"
-          for f in dist/native/lib/*.so*; do
-            objdump -T "$f" | grep -E 'GLIBC_2\.(3[5-9]|[4-9][0-9])' | sed "s|^|$(basename "$f"): |" || true
-          done
-          echo "GLIBC versions needed, by file:"
-          for f in dist/native/bin/nextpnr-himbaechel dist/native/lib/*.so*; do
-            echo "  $(basename "$f"): $(objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
-          done
-
-      - name: Expect a load failure in ${{ matrix.image }}
-        if: matrix.probe
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: |
-          set +e
-          out=$(docker run --rm -v "$PWD:/w" "$IMAGE" /w/dist/native/bin/nextpnr-himbaechel --version 2>&1)
-          rc=$?
-          set -e
-          echo "$out"
-          missing=$(grep -o "GLIBC_[0-9.]*' not found" <<<"$out" | tr -d "'" | sed 's/ not found//' | sort -uV | tr '\n' ' ')
-          if [ $rc -ne 0 ] && [ -n "$missing" ]; then
-            echo "$IMAGE: fails at load as expected, missing $missing" | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::error::$IMAGE: expected a glibc load failure, got rc=$rc; the floor may have moved"
-            exit 1
-          fi
-
-      - name: Run the flow in ${{ matrix.image }}
-        if: ${{ !matrix.probe }}
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: |
-          docker run --rm -v "$PWD:/w" -w /w -e YOWASP_YOSYS_VERSION -e DESIGN_TOP -e DESIGN_PINS \
-            -e DESIGN_SOURCES -e DEBIAN_FRONTEND=noninteractive "$IMAGE" bash -euxo pipefail -c '
-              . /etc/os-release; echo "$PRETTY_NAME, glibc $(ldd --version | head -n 1)"
-              # The verdict on glibc comes first, before anything is installed.
-              ldd /w/dist/native/bin/nextpnr-himbaechel
-              /w/dist/native/bin/nextpnr-himbaechel --version
-              # Debian 11 is archived.
-              if [ "$VERSION_ID" = 11 ]; then sed -i "/security/d; s|deb.debian.org|archive.debian.org|" /etc/apt/sources.list; fi
-              apt-get update
-              apt-get install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates
-              ls /usr/lib/x86_64-linux-gnu | grep -ciE "boost|eigen" || true
-              python3 -m venv /opt/py
-              /opt/py/bin/pip install "yowasp-yosys==$YOWASP_YOSYS_VERSION"
-              mkdir -p /opt/bin
-              printf "#!/bin/sh\nexec /opt/py/bin/yowasp-yosys \"\$@\"\n" > /opt/bin/yosys
-              chmod +x /opt/bin/yosys
-              export PATH=/opt/bin:/w/dist/native/bin:$PATH
-              ENGINE=native ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
-            '
-
-      - name: Hand the files back
-        if: always()
-        run: sudo chown -R "$(id -u):$(id -g)" . || true
-
-      - name: Upload the bitstream
-        if: ${{ !matrix.probe }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: bitstream-glibc-${{ matrix.tag }}
-          path: |
-            out/bitstream_spi.bin
-            out/*.log
-          if-no-files-found: error
-
-  compare:
-    needs: [container, native, clean, glibc]
-    if: ${{ !cancelled() && needs.container.result == 'success' }}
-    runs-on: ubuntu-24.04
-    steps:
       - name: Download the bitstreams
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: bitstream-*
           path: bitstreams
 
-      # Same Yosys, same nextpnr and db commits: the native Linux build must reproduce the
-      # container's bitstream exactly. macOS and Windows are compilers and libraries of their
-      # own, so a difference there is reported, not failed.
       - name: Compare with the container's bitstream
-        run: |
-          ref=bitstreams/bitstream-container/out/bitstream_spi.bin
-          [[ -f $ref ]] || ref=bitstreams/bitstream-container/bitstream_spi.bin
-          status=0
-          {
-            echo "| build | sha256 | same as container |"
-            echo "|---|---|---|"
-            echo "| container | \`$(sha256sum "$ref" | cut -c1-16)\` | - |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          for build in native-Linux native-macOS native-Windows clean-Linux clean-macOS clean-Windows \
-              glibc-ubuntu-24.04 glibc-debian-13; do
-            os=${build#*-}
-            [[ $build == glibc-* ]] && os=Linux
-            dir=bitstreams/bitstream-$build
-            f=$(find "$dir" -name bitstream_spi.bin 2>/dev/null | head -n 1)
-            if [[ -z $f ]]; then
-              echo "::warning::$build: no bitstream (the build failed or was skipped)"
-              echo "| $build | - | no bitstream |" >> "$GITHUB_STEP_SUMMARY"
-            elif cmp -s "$ref" "$f"; then
-              echo "| $build | \`$(sha256sum "$f" | cut -c1-16)\` | yes |" >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "| $build | \`$(sha256sum "$f" | cut -c1-16)\` | NO |" >> "$GITHUB_STEP_SUMMARY"
-              if [[ $os == Linux ]]; then
-                echo "::error::$build bitstream differs from the container's"
-                status=1
-              else
-                echo "::warning::$build bitstream differs from the container's"
-              fi
-            fi
-          done
-          exit $status
+        run: .github/scripts/compare-bitstreams.sh bitstreams

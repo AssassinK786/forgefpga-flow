@@ -6,12 +6,16 @@
 # points the binary at them, so the tree runs on a machine without the build dependencies
 # (Homebrew, MSYS2, apt packages).
 #   usage: ./bundle-native.sh <installed tree> [<destination>]
-# With a destination, the tree is copied there first and the original is left alone.
+# With a destination, the tree is copied there first and the original is left alone; the
+# destination must not exist yet.
 
 set -euo pipefail
 SRC=${1:?usage: $0 <installed tree> [<destination>]}
 if [[ -n ${2:-} ]]; then
-	rm -rf "$2"
+	if [[ -e $2 || -L $2 ]]; then
+		echo "bundle-native.sh: $2 already exists" >&2
+		exit 1
+	fi
 	mkdir -p "$(dirname "$2")"
 	cp -a "$SRC" "$2"
 	TREE=$2
@@ -38,7 +42,10 @@ linux*)
 	patchelf --set-rpath '$ORIGIN/../lib' "$BIN"
 	# Anything left that is not a glibc library and not found in the tree is a bug.
 	ldd "$BIN" | tee "$TREE/ldd.txt"
-	! grep -E 'not found' "$TREE/ldd.txt"
+	if grep -q 'not found' "$TREE/ldd.txt"; then
+		echo "bundle-native.sh: some libraries are missing from the tree" >&2
+		exit 1
+	fi
 	;;
 darwin*)
 	# Every dylib outside /usr/lib and /System (Homebrew's boost, zstd, ...), and what they need in turn,
@@ -65,7 +72,10 @@ darwin*)
 	# Editing invalidates the signature, and arm64 binaries must be signed: ad hoc.
 	for f in "$TREE"/lib/*.dylib "$BIN"; do codesign --force -s - "$f"; done
 	otool -L "$BIN" "$TREE"/lib/*.dylib | tee "$TREE/otool.txt"
-	! grep -E '^\s+/(opt|usr/local)/' "$TREE/otool.txt"
+	if grep -qE '^[[:space:]]+/(opt|usr/local)/' "$TREE/otool.txt"; then
+		echo "bundle-native.sh: some libraries still point outside the tree" >&2
+		exit 1
+	fi
 	;;
 msys* | cygwin*)
 	# The DLLs of the MSYS2 toolchain (libstdc++, libgcc, winpthread, boost, zlib, ...) go next to the
