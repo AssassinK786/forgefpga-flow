@@ -8,6 +8,8 @@
 # The native build's installed tree is also packaged (bundle-native.sh) and run without the build
 # dependencies: on Linux in a minimal container, every time; on macOS and Windows on a fresh runner
 # (clean), for releases and when the workflow is started by hand.
+# Each native job also packs its bundled tree and the flow into a release archive (make-archive.sh);
+# the clean tests run from those archives, and a published release gets them attached (publish).
 # Revisions are pinned in .github/versions.env and by the submodule commits.
 name: Build
 
@@ -30,6 +32,8 @@ env:
   DESIGN_TOP: top
   DESIGN_PINS: tests/blink.pcf
   DESIGN_SOURCES: tests/blink.v
+  # Release archives: <prefix>-<platform>-<YYYYMMDD>.tgz (see .github/scripts/make-archive.sh).
+  ARCHIVE_PREFIX: forgefpga-toolchain
 
 jobs:
   container:
@@ -75,10 +79,13 @@ jobs:
         include:
           - os: ubuntu-24.04
             shell: bash
+            platform: linux-x86-64
           - os: macos-15
             shell: bash
+            platform: darwin-arm64
           - os: windows-2025
             shell: msys2 {0}
+            platform: windows-amd64
     steps:
       # The scripts are bash: keep their line endings as they are in the repository.
       - name: Keep line endings
@@ -180,6 +187,34 @@ jobs:
           path: dist/native.tar
           if-no-files-found: error
 
+      - name: Pack the release archive
+        shell: bash
+        run: .github/scripts/make-archive.sh dist/native "${{ matrix.platform }}" dist/release
+
+      - name: Run the flow from the release archive in a minimal container (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p dist/archive
+          tar -xzf dist/release/*.tgz -C dist/archive
+          ARCHIVE=1 .github/scripts/test-package-linux.sh dist/archive "$DESIGN_TOP" "$DESIGN_PINS" out-archive $DESIGN_SOURCES
+
+      - name: Upload the bitstream of the release archive (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bitstream-archive-Linux
+          path: |
+            out-archive/bitstream_spi.bin
+            out-archive/*.log
+          if-no-files-found: error
+
+      - name: Upload the release archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ runner.os }}
+          path: dist/release/*
+          if-no-files-found: error
+
       - name: Upload the bitstream
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -209,14 +244,16 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - name: Download the installed tree
+      - name: Download the release archive
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: toolchain-${{ runner.os }}
-          path: dist
+          name: release-${{ runner.os }}
+          path: dist/release
 
       - name: Unpack it
-        run: tar -xf dist/native.tar -C dist
+        run: |
+          mkdir -p dist/archive
+          tar -xzf dist/release/*.tgz -C dist/archive
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -237,14 +274,11 @@ jobs:
       - name: Remove MSYS2 and start the binary (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: .github/scripts/test-package-windows.ps1 dist/native
+        run: .github/scripts/test-package-windows.ps1 dist/archive
 
-      - name: Run the flow
-        env:
-          ENGINE: native
-        run: |
-          export NEXTPNR_BIN=$PWD/dist/native/bin
-          ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
+      # The archive's own copy of the flow, with its own nextpnr-himbaechel.
+      - name: Run the flow from the release archive
+        run: dist/archive/bin/forgefpga-flow "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
 
       - name: Upload the bitstream
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -273,3 +307,40 @@ jobs:
 
       - name: Compare with the container's bitstream
         run: .github/scripts/compare-bitstreams.sh bitstreams
+
+  publish:
+    needs: [native, clean, compare]
+    # Only when everything passed, on every platform.
+    if: ${{ !cancelled() && needs.native.result == 'success' && needs.clean.result == 'success' && needs.compare.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the release archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: release
+        run: |
+          sha256sum *.tgz > SHA256SUMS
+          cat SHA256SUMS
+          ls -l
+
+      # When started by hand, the archives stay a workflow artifact.
+      - name: Upload them as one artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-archives
+          path: release/*
+          if-no-files-found: error
+
+      - name: Attach them to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"

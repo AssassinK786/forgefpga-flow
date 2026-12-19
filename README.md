@@ -80,6 +80,23 @@ into a folder that runs on a machine without the build dependencies. CI tests it
 on Linux, and on clean macOS and Windows runners for releases or when the workflow is started by hand.
 On Linux the C library stays the host's: a package built on Ubuntu 24.04 needs glibc 2.38 or newer.
 
+## Release archives
+
+For a published release, CI attaches one archive per platform, plus `SHA256SUMS`:
+
+    forgefpga-toolchain-linux-x86-64-<YYYYMMDD>.tgz
+    forgefpga-toolchain-darwin-arm64-<YYYYMMDD>.tgz
+    forgefpga-toolchain-windows-amd64-<YYYYMMDD>.tgz
+
+Each has `bin/`, `lib/` and `share/` at its root, like openXC7's toolchain archives:
+`bin/nextpnr-himbaechel` (its libraries in `lib/`), `bin/forgefpga-flow`, which runs the flow with that
+binary (`forgefpga-flow <top> <pins.pcf> <out dir> <sources>...`; Python 3 and Yosys must be on the
+PATH), `share/forgefpga-flow/` with the flow scripts, tools and device database, and `BUILD-INFO.json`
+with the revisions. The date is the commit's. Before they are attached, every archive is unpacked and
+its own `forgefpga-flow` is run, on a clean runner (Linux in a minimal container), and the bitstream must
+equal the container build's. `.github/scripts/make-archive.sh` builds them; the name prefix is
+`ARCHIVE_PREFIX` in `.github/workflows/build.yml`.
+
 # How pin-mapping works
 
 [reference.pcf](reference.pcf) lists everything a pin file can set, ready to copy.

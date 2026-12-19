@@ -5,6 +5,8 @@
 # build dependencies: only Python, and Yosys from PyPI, are added.
 #   usage: test-package-linux.sh <bundled tree> <top> <pins.pcf> <out dir> <source>...
 # Paths are relative to the repository. IMAGE=... picks the image (default: ubuntu:24.04).
+# ARCHIVE=1: <bundled tree> is an unpacked release archive (make-archive.sh), and the flow runs from
+# its own copy (bin/forgefpga-flow) instead of this repository's.
 
 set -euo pipefail
 [[ $# -ge 5 ]] || {
@@ -14,7 +16,7 @@ set -euo pipefail
 
 if [[ -z ${IN_CONTAINER:-} ]]; then
 	cd "$(dirname "$0")/../.."
-	exec docker run --rm --init -v "$PWD:/repo" -w /repo -e IN_CONTAINER=1 \
+	exec docker run --rm --init -v "$PWD:/repo" -w /repo -e IN_CONTAINER=1 -e ARCHIVE="${ARCHIVE:-}" \
 		-e OWNER="$(id -u):$(id -g)" "${IMAGE:-ubuntu:24.04}" bash ".github/scripts/$(basename "$0")" "$@"
 fi
 
@@ -34,4 +36,8 @@ python3 -m venv /opt/python
 export PATH=/opt/yosys-bin:/opt/python/bin:$PATH
 .github/scripts/install-yosys.sh /opt/yosys-bin
 
-NEXTPNR_BIN=$PWD/$TREE/bin ENGINE=native ./flow.sh "$@"
+if [[ -n ${ARCHIVE:-} ]]; then
+	"$TREE/bin/forgefpga-flow" "$@"
+else
+	NEXTPNR_BIN=$PWD/$TREE/bin ENGINE=native ./flow.sh "$@"
+fi
