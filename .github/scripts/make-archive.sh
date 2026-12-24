@@ -7,7 +7,9 @@
 #     bin/forgefpga-flow             runs the flow with that binary: forgefpga-flow <top> <pins.pcf> <out> <sources>...
 #     share/nextpnr/                 as installed by install-native.sh
 #     share/forgefpga-flow/          flow.sh, steps.sh, lib.sh, the Python tools and the device database
-# The date is the commit's, so every platform of one build gets the same name.
+# The date is that of the YosysHQ oss-cad-suite release the archive was tested with, not the commit's:
+# SUITE_DATE=YYYY-MM-DD (required), which also names the release, so every platform of one build gets
+# the same name. YOSYS_VERSION=... is what `yosys -V` of that suite says (for BUILD-INFO.json).
 #   usage: make-archive.sh <bundled tree> <platform> <destination dir>
 # ARCHIVE_PREFIX=... changes the name (default: forgefpga-toolchain).
 
@@ -18,7 +20,12 @@ DEST=${3:?usage: $0 <bundled tree> <platform> <destination dir>}
 PREFIX=${ARCHIVE_PREFIX:-forgefpga-toolchain}
 
 cd "$(dirname "$0")/../.."
-DATE=$(git log -1 --format=%cd --date=format:%Y%m%d)
+SUITE_DATE=${SUITE_DATE:?SUITE_DATE=YYYY-MM-DD, the YosysHQ oss-cad-suite release the archive was tested with}
+[[ $SUITE_DATE =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || {
+	echo "SUITE_DATE=$SUITE_DATE is not YYYY-MM-DD" >&2
+	exit 1
+}
+DATE=${SUITE_DATE//-/}
 NAME=$PREFIX-$PLATFORM-$DATE
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
@@ -48,18 +55,9 @@ NEXTPNR_BIN=$here ENGINE=native exec "$here/../share/forgefpga-flow/flow.sh" "$@
 W
 chmod +x "$ROOT/bin/forgefpga-flow"
 
-. .github/versions.env
-cat >"$ROOT/BUILD-INFO.json" <<J
-{
-  "name": "$NAME",
-  "platform": "$PLATFORM",
-  "date": "$DATE",
-  "forgefpga_flow": "$(git rev-parse HEAD)",
-  "nextpnr": "$(git rev-parse HEAD:nextpnr)",
-  "db": "$(git rev-parse HEAD:db)",
-  "yosys_tested": "yowasp-yosys==$YOWASP_YOSYS_VERSION"
-}
-J
+REV_FLOW=$(git rev-parse HEAD) REV_NEXTPNR=$(git rev-parse HEAD:nextpnr) REV_DB=$(git rev-parse HEAD:db) \
+	python3 .github/scripts/build-info.py archive --date "$SUITE_DATE" --platform "$PLATFORM" \
+	--file-name "$NAME.tgz" --yosys-version "${YOSYS_VERSION:-}" -o "$ROOT/BUILD-INFO.json"
 
 tar -C "$ROOT" -czf "$DEST/$NAME.tgz" .
 cp "$ROOT/BUILD-INFO.json" "$DEST/$NAME.BUILD-INFO.json"

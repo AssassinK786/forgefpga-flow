@@ -11,6 +11,12 @@
 # Each native job also packs its bundled tree and the flow into a release archive (make-archive.sh);
 # the clean tests run from those archives, and a published release gets them attached (publish).
 # Revisions are pinned in .github/versions.env and by the submodule commits.
+#
+# One release is made for one YosysHQ oss-cad-suite release D (YYYY-MM-DD), like openXC7's: D is our
+# release tag and the date in every archive name, and every archive is tested with that suite's Yosys
+# (BUILD-INFO.json says so in `yosys-release-tag`). `prepare` picks D: the date given by hand, the
+# release's tag, or the newest suite (builds that publish nothing). A release is made by hand: start this
+# workflow on main with the date and `publish` set. The container job keeps its pinned YoWASP Yosys.
 name: Build
 
 on:
@@ -20,6 +26,14 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      date:
+        description: "YosysHQ oss-cad-suite release to test with, YYYY-MM-DD (default: the newest). It is the release tag and the date in the file names"
+        required: false
+      publish:
+        description: "On main: make the release D (or replace its archives) once everything passed"
+        type: boolean
+        default: false
 
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
@@ -32,10 +46,33 @@ env:
   DESIGN_TOP: top
   DESIGN_PINS: tests/blink.pcf
   DESIGN_SOURCES: tests/blink.v
-  # Release archives: <prefix>-<platform>-<YYYYMMDD>.tgz (see .github/scripts/make-archive.sh).
+  # Release archives: <prefix>-<platform>-<YYYYMMDD>.tgz, the date being the oss-cad-suite's
+  # (see .github/scripts/make-archive.sh).
   ARCHIVE_PREFIX: forgefpga-toolchain
 
 jobs:
+  # The YosysHQ oss-cad-suite release D that the archives are tested with and named after.
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      date: ${{ steps.pair.outputs.date }}
+      yyyymmdd: ${{ steps.pair.outputs.yyyymmdd }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Pair with an oss-cad-suite release
+        id: pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # By hand: the date input; for a release: its tag, which has to be a suite's date
+          DATE: ${{ github.event.inputs.date || (github.event_name == 'release' && github.event.release.tag_name) || '' }}
+        run: |
+          python3 .github/scripts/yosys-pairing.py choose --date "$DATE" | tee -a "$GITHUB_OUTPUT"
+
   container:
     runs-on: ubuntu-24.04
     steps:
@@ -67,6 +104,7 @@ jobs:
 
   native:
     name: native (${{ matrix.os }})
+    needs: prepare
     runs-on: ${{ matrix.os }}
     # Windows builds and runs the flow in MSYS2; steps that must run in Git Bash say so.
     defaults:
@@ -80,12 +118,15 @@ jobs:
           - os: ubuntu-24.04
             shell: bash
             platform: linux-x86-64
+            suite: linux-x64
           - os: macos-15
             shell: bash
             platform: darwin-arm64
+            suite: darwin-arm64
           - os: windows-2025
             shell: msys2 {0}
             platform: windows-amd64
+            suite: windows-x64
     steps:
       # The scripts are bash: keep their line endings as they are in the repository.
       - name: Keep line endings
@@ -105,18 +146,19 @@ jobs:
           echo "nextpnr=$(git rev-parse HEAD:nextpnr)" >> "$GITHUB_OUTPUT"
           echo "db=$(git rev-parse HEAD:db)" >> "$GITHUB_OUTPUT"
 
-      # Yosys: YoWASP's release, the same one as in the Containerfile. A `yosys` wrapper
-      # on PATH is what steps.sh calls.
+      # Python for the build and the packaging scripts.
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Install Yosys
+      # Yosys: the one of oss-cad-suite D, which the flow is tested with. Only the flow runs with it
+      # on the PATH, not the build.
+      - name: Install the oss-cad-suite
         shell: bash
         run: |
-          .github/scripts/install-yosys.sh "$RUNNER_TEMP/yosys-bin"
-          echo "$RUNNER_TEMP/yosys-bin" >> "$GITHUB_PATH"
+          bin=$(.github/scripts/install-suite.sh "${{ matrix.suite }}" "${{ needs.prepare.outputs.date }}" "$RUNNER_TEMP/suite" | tail -n 1)
+          echo "SUITE_BIN=$bin" >> "$GITHUB_ENV"
 
       - name: Install build dependencies (Linux)
         if: runner.os == 'Linux'
@@ -156,7 +198,9 @@ jobs:
         env:
           ENGINE: native
         run: |
+          export PATH="$(cygpath -u "$SUITE_BIN" 2>/dev/null || printf '%s' "$SUITE_BIN"):$PATH"
           yosys -V
+          echo "YOSYS_VERSION=$(yosys -V)" >> "$GITHUB_ENV"
           ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
 
       # The installed tree with its libraries bundled, to run without the build dependencies.
@@ -168,7 +212,7 @@ jobs:
 
       - name: Run the flow with the bundled tree in a minimal container (Linux)
         if: runner.os == 'Linux'
-        run: .github/scripts/test-package-linux.sh dist/native "$DESIGN_TOP" "$DESIGN_PINS" out-clean $DESIGN_SOURCES
+        run: SUITE_DATE=${{ needs.prepare.outputs.date }} .github/scripts/test-package-linux.sh dist/native "$DESIGN_TOP" "$DESIGN_PINS" out-clean $DESIGN_SOURCES
 
       - name: Upload the bitstream of the bundled tree (Linux)
         if: runner.os == 'Linux'
@@ -189,6 +233,8 @@ jobs:
 
       - name: Pack the release archive
         shell: bash
+        env:
+          SUITE_DATE: ${{ needs.prepare.outputs.date }}
         run: .github/scripts/make-archive.sh dist/native "${{ matrix.platform }}" dist/release
 
       - name: Run the flow from the release archive in a minimal container (Linux)
@@ -196,7 +242,7 @@ jobs:
         run: |
           mkdir -p dist/archive
           tar -xzf dist/release/*.tgz -C dist/archive
-          ARCHIVE=1 .github/scripts/test-package-linux.sh dist/archive "$DESIGN_TOP" "$DESIGN_PINS" out-archive $DESIGN_SOURCES
+          SUITE_DATE=${{ needs.prepare.outputs.date }} ARCHIVE=1 .github/scripts/test-package-linux.sh dist/archive "$DESIGN_TOP" "$DESIGN_PINS" out-archive $DESIGN_SOURCES
 
       - name: Upload the bitstream of the release archive (Linux)
         if: runner.os == 'Linux'
@@ -226,7 +272,7 @@ jobs:
 
   clean:
     name: clean (${{ matrix.os }})
-    needs: native
+    needs: [prepare, native]
     # Runs even if another native job failed: each OS needs only its own tree.
     if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event_name == 'release') }}
     runs-on: ${{ matrix.os }}
@@ -236,7 +282,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025]
+        include:
+          - os: macos-15
+            suite: darwin-arm64
+          - os: windows-2025
+            suite: windows-x64
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -260,11 +310,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Only what the flow itself needs: Python, and Yosys from PyPI.
-      - name: Install Yosys
+      # Only what the flow itself needs: Python, and Yosys of oss-cad-suite D.
+      - name: Install the oss-cad-suite
         run: |
-          .github/scripts/install-yosys.sh "$RUNNER_TEMP/yosys-bin"
-          echo "$RUNNER_TEMP/yosys-bin" >> "$GITHUB_PATH"
+          bin=$(.github/scripts/install-suite.sh "${{ matrix.suite }}" "${{ needs.prepare.outputs.date }}" "$RUNNER_TEMP/suite" | tail -n 1)
+          echo "$bin" >> "$GITHUB_PATH"
 
       - name: Remove Homebrew and everything it installed (macOS)
         if: runner.os == 'macOS'
@@ -309,7 +359,7 @@ jobs:
         run: .github/scripts/compare-bitstreams.sh bitstreams
 
   publish:
-    needs: [native, clean, compare]
+    needs: [prepare, native, clean, compare]
     # Only when everything passed, on every platform.
     if: ${{ !cancelled() && needs.native.result == 'success' && needs.clean.result == 'success' && needs.compare.result == 'success' }}
     runs-on: ubuntu-24.04
@@ -323,14 +373,20 @@ jobs:
           path: release
           merge-multiple: true
 
-      - name: Checksums
+      # One BUILD-INFO.json for the release, with the three archives and `yosys-release-tag`.
+      - name: BUILD-INFO.json and checksums
         working-directory: release
+        env:
+          DATE: ${{ needs.prepare.outputs.date }}
         run: |
-          sha256sum *.tgz > SHA256SUMS
+          python3 "$GITHUB_WORKSPACE/.github/scripts/build-info.py" release --date "$DATE" -o BUILD-INFO.json *.BUILD-INFO.json
+          rm -f ./*.BUILD-INFO.json
+          cat BUILD-INFO.json
+          sha256sum *.tgz BUILD-INFO.json > SHA256SUMS
           cat SHA256SUMS
           ls -l
 
-      # When started by hand, the archives stay a workflow artifact.
+      # Without publishing, the archives stay a workflow artifact.
       - name: Upload them as one artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -338,9 +394,15 @@ jobs:
           path: release/*
           if-no-files-found: error
 
+      # The tag is the oss-cad-suite's date. A release started by hand is created here, from main;
+      # an existing one only gets its archives replaced.
       - name: Attach them to the release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"
+          TAG: ${{ needs.prepare.outputs.date }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" \
+              --notes "ForgeFPGA toolchain tested with YosysHQ oss-cad-suite $TAG (yosys-release-tag in BUILD-INFO.json)."
+          gh release upload "$TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"

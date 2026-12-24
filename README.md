@@ -82,7 +82,13 @@ On Linux the C library stays the host's: a package built on Ubuntu 24.04 needs g
 
 ## Release archives
 
-For a published release, CI attaches one archive per platform, plus `SHA256SUMS`:
+A release is made for one release of YosysHQ's oss-cad-suite, and named after its date: the tag is
+`YYYY-MM-DD` (say `2026-12-23`) and CI attaches one archive per platform, `BUILD-INFO.json` and
+`SHA256SUMS`. The suite's date is not the commit's: every archive was tested with that suite's Yosys, and
+`BUILD-INFO.json` (the same form as openXC7's) gives its date as `yosys-release-tag`. Start it by hand
+on main (Actions, Build, with `date` and `publish`); without a date the newest suite with all three
+platforms is used. `.github/scripts/yosys-pairing.py` picks the suite and is adapted from openXC7's
+(GPL-3.0). The archives:
 
     forgefpga-toolchain-linux-x86-64-<YYYYMMDD>.tgz
     forgefpga-toolchain-darwin-arm64-<YYYYMMDD>.tgz
@@ -92,7 +98,7 @@ Each has `bin/`, `lib/` and `share/` at its root, like openXC7's toolchain archi
 `bin/nextpnr-himbaechel` (its libraries in `lib/`), `bin/forgefpga-flow`, which runs the flow with that
 binary (`forgefpga-flow <top> <pins.pcf> <out dir> <sources>...`; Python 3 and Yosys must be on the
 PATH), `share/forgefpga-flow/` with the flow scripts, tools and device database, and `BUILD-INFO.json`
-with the revisions. The date is the commit's. Before they are attached, every archive is unpacked and
+with the revisions and `yosys-release-tag`. Before they are attached, every archive is unpacked and
 its own `forgefpga-flow` is run, on a clean runner (Linux in a minimal container), and the bitstream must
 equal the container build's. `.github/scripts/make-archive.sh` builds them; the name prefix is
 `ARCHIVE_PREFIX` in `.github/workflows/build.yml`.
