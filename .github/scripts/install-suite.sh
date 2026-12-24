@@ -15,7 +15,11 @@ NAME=oss-cad-suite-$PLATFORM-${DATE//-/}.tgz
 mkdir -p "$DEST"
 curl -fsSL --retry 5 --retry-delay 10 -o "$DEST/$NAME" \
 	"https://github.com/YosysHQ/oss-cad-suite-build/releases/download/$DATE/$NAME"
-tar -xzf "$DEST/$NAME" -C "$DEST"
+# On Windows (Git Bash) GNU tar takes "D:/..." for a remote host ("host:path"): --force-local.
+# (bsdtar on macOS has no such option.)
+force_local=()
+[[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && force_local=(--force-local)
+tar ${force_local[@]+"${force_local[@]}"} -xzf "$DEST/$NAME" -C "$DEST"
 rm -f "$DEST/$NAME"
 [[ -d $DEST/oss-cad-suite/bin ]] || {
 	echo "$NAME has no oss-cad-suite/bin" >&2
