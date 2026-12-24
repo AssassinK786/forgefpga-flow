@@ -4,7 +4,7 @@
 # Runs the flow with a tree bundled by bundle-native.sh in a minimal container, which has none of the
 # build dependencies: only the Yosys and the Python of oss-cad-suite SUITE_DATE (YYYY-MM-DD, required), are added.
 #   usage: test-package-linux.sh <bundled tree> <top> <pins.pcf> <out dir> <source>...
-# Paths are relative to the repository. IMAGE=... picks the image (default: ubuntu:24.04).
+# Paths are relative to the repository. IMAGE=... picks the image (default: ubuntu:22.04, the oldest Ubuntu the packages support).
 # ARCHIVE=1: <bundled tree> is an unpacked release archive (make-archive.sh), and the flow runs from
 # its own copy (bin/forgefpga-flow) instead of this repository's.
 
@@ -17,7 +17,7 @@ set -euo pipefail
 if [[ -z ${IN_CONTAINER:-} ]]; then
 	cd "$(dirname "$0")/../.."
 	exec docker run --rm --init -v "$PWD:/repo" -w /repo -e IN_CONTAINER=1 -e ARCHIVE="${ARCHIVE:-}" -e SUITE_DATE="${SUITE_DATE:?SUITE_DATE=YYYY-MM-DD}" \
-		-e OWNER="$(id -u):$(id -g)" "${IMAGE:-ubuntu:24.04}" bash ".github/scripts/$(basename "$0")" "$@"
+		-e OWNER="$(id -u):$(id -g)" "${IMAGE:-ubuntu:22.04}" bash ".github/scripts/$(basename "$0")" "$@"
 fi
 
 TREE=$1 OUT=$4

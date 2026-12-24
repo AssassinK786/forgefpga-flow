@@ -78,7 +78,10 @@ and Yosys by `.github/versions.env`; to bump nextpnr and the database run
 `./bundle-native.sh build/native <destination>` copies the native build and the libraries it needs
 into a folder that runs on a machine without the build dependencies. CI tests it in a minimal container
 on Linux, and on clean macOS and Windows runners for releases or when the workflow is started by hand.
-On Linux the C library stays the host's: a package built on Ubuntu 24.04 needs glibc 2.38 or newer.
+On Linux the C library stays the host's, so the package is built on Ubuntu 22.04 (CI's `ubuntu-22.04`
+runner) and needs glibc 2.35 or newer: Ubuntu 22.04 and later, Debian 12 and later. CI checks the glibc
+symbols of every binary and library (`.github/scripts/check-glibc.sh`) and runs the package in an
+`ubuntu:22.04` container.
 
 ## Release archives
 

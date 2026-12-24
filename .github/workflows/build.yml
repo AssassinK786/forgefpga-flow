@@ -6,7 +6,7 @@
 #              Windows (MSYS2 UCRT64), then ENGINE=native ./flow.sh
 #   compare    every other bitstream against the container's
 # The native build's installed tree is also packaged (bundle-native.sh) and run without the build
-# dependencies: on Linux in a minimal container, every time; on macOS and Windows on a fresh runner
+# dependencies: on Linux (built on Ubuntu 22.04) in a minimal Ubuntu 22.04 container, every time; on macOS and Windows on a fresh runner
 # (clean), for releases and when the workflow is started by hand.
 # Each native job also packs its bundled tree and the flow into a release archive (make-archive.sh);
 # the clean tests run from those archives, and a published release gets them attached (publish).
@@ -113,9 +113,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
+        os: [ubuntu-22.04, macos-15, windows-2025]
         include:
-          - os: ubuntu-24.04
+          - os: ubuntu-22.04
             shell: bash
             platform: linux-x86-64
             suite: linux-x64
@@ -164,7 +164,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build \
+          # nextpnr needs CMake 3.25, Ubuntu 22.04 has 3.22: CMake from PyPI
+          python -m pip install "cmake>=3.25"
+          sudo apt-get install -y --no-install-recommends ninja-build \
             libboost-dev libboost-filesystem-dev libboost-program-options-dev \
             libboost-thread-dev libboost-iostreams-dev libeigen3-dev
 
@@ -188,7 +190,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/native
-          key: nextpnr-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.pins.outputs.nextpnr }}-${{ steps.pins.outputs.db }}-${{ hashFiles('install-native.sh') }}
+          key: nextpnr-v2-${{ matrix.os }}-${{ runner.arch }}-${{ steps.pins.outputs.nextpnr }}-${{ steps.pins.outputs.db }}-${{ hashFiles('install-native.sh') }}
 
       - name: Build nextpnr-himbaechel (slg47910)
         if: steps.cache.outputs.cache-hit != 'true'
@@ -209,6 +211,11 @@ jobs:
           if [[ $RUNNER_OS == Linux ]]; then sudo apt-get install -y --no-install-recommends patchelf; fi
           ./bundle-native.sh build/native dist/native
           tar -C dist -cf dist/native.tar native
+
+      # The tree is built on Ubuntu 22.04 so that it runs on 22.04 and newer (glibc 2.35).
+      - name: Check the glibc the bundled tree needs (Linux)
+        if: runner.os == 'Linux'
+        run: .github/scripts/check-glibc.sh 2.35 dist/native
 
       - name: Run the flow with the bundled tree in a minimal container (Linux)
         if: runner.os == 'Linux'
