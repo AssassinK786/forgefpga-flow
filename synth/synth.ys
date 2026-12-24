@@ -11,6 +11,11 @@
 read_verilog -lib -specify +/xilinx/cells_sim.v +/xilinx/cells_xtra.v
 read_verilog -lib "@SYNTH@/bram_cells.v"
 read_verilog -lib "@SYNTH@/pll_cells.v"
+
+# Yosys 0.72 (abc9 inside the generic "synth", for any design) rejects the Xilinx cells that are marked
+# abc9_box when they have no timing information, and this flow has none (no -D TIMING): drop the mark.
+attrmap -modattr -remove abc9_box -remove abc9_flop =*
+
 read_verilog -sv @SOURCES@
 
 hierarchy -top @TOP@
