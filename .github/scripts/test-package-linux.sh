@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Runs the flow with a tree bundled by bundle-native.sh in a minimal container, which has none of the
-# build dependencies: only Python, and the Yosys of oss-cad-suite SUITE_DATE (YYYY-MM-DD, required), are added.
+# build dependencies: only the Yosys and the Python of oss-cad-suite SUITE_DATE (YYYY-MM-DD, required), are added.
 #   usage: test-package-linux.sh <bundled tree> <top> <pins.pcf> <out dir> <source>...
 # Paths are relative to the repository. IMAGE=... picks the image (default: ubuntu:24.04).
 # ARCHIVE=1: <bundled tree> is an unpacked release archive (make-archive.sh), and the flow runs from
@@ -31,10 +31,9 @@ ldd "$TREE/bin/nextpnr-himbaechel"
 "$TREE/bin/nextpnr-himbaechel" --version
 
 apt-get update -q
-apt-get install -qy --no-install-recommends python3 python3-venv ca-certificates curl
-python3 -m venv /opt/python
+apt-get install -qy --no-install-recommends ca-certificates curl
 suite_bin=$(.github/scripts/install-suite.sh linux-x64 "$SUITE_DATE" /opt/suite | tail -n 1)
-export PATH=$suite_bin:/opt/python/bin:$PATH
+export PATH=$suite_bin:$PATH
 yosys -V
 
 if [[ -n ${ARCHIVE:-} ]]; then

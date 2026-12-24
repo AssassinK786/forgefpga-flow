@@ -5,6 +5,7 @@
 #   <prefix>-<platform>-<YYYYMMDD>.tgz  with  bin/ lib/ share/ BUILD-INFO.json  at its root
 #     bin/nextpnr-himbaechel[.exe]   the bundled binary (its libraries in lib/)
 #     bin/forgefpga-flow             runs the flow with that binary: forgefpga-flow <top> <pins.pcf> <out> <sources>...
+#     bin/forgefpga-flow.cmd         (Windows only) starts it with a bash, for users who have none on the PATH
 #     share/nextpnr/                 as installed by install-native.sh
 #     share/forgefpga-flow/          flow.sh, steps.sh, lib.sh, the Python tools and the device database
 # The date is that of the YosysHQ oss-cad-suite release the archive was tested with, not the commit's:
@@ -44,7 +45,8 @@ cat >"$ROOT/bin/forgefpga-flow" <<'W'
 #!/usr/bin/env bash
 # Runs the ForgeFPGA flow with the nextpnr-himbaechel next to this script.
 #   usage: forgefpga-flow <top> <pins.pcf> <out dir> <source.{v,sv,vhd,vhdl}>...
-# Needs Python 3 and Yosys on the PATH.
+# Needs Yosys on the PATH (the oss-cad-suite's, with its own Python, which the flow uses: bin/tabbypy3
+# or lib/python3.exe), or next to this script. Without a suite, python3 on the PATH is used.
 self=$0
 while [[ -L $self ]]; do
 	t=$(readlink "$self")
@@ -54,6 +56,32 @@ here=$(cd "$(dirname "$self")" && pwd)
 NEXTPNR_BIN=$here ENGINE=native exec "$here/../share/forgefpga-flow/flow.sh" "$@"
 W
 chmod +x "$ROOT/bin/forgefpga-flow"
+
+# On Windows, bin/forgefpga-flow is a bash script and a user may have no bash on the PATH: the .cmd looks
+# for one (next to itself, on the PATH, then Git for Windows) and runs the script with it.
+case $PLATFORM in
+windows-*)
+	sed 's/$/\r/' >"$ROOT/bin/forgefpga-flow.cmd" <<'C'
+@echo off
+rem Runs the ForgeFPGA flow: forgefpga-flow <top> <pins.pcf> <out dir> <source.{v,sv,vhd,vhdl}>...
+rem The flow is the bash script next to this file; this finds a bash for it.
+setlocal
+set "HERE=%~dp0"
+set "BASH="
+if exist "%HERE%bash.exe" set "BASH=%HERE%bash.exe"
+if not defined BASH for %%B in (bash.exe) do if not "%%~$PATH:B"=="" set "BASH=%%~$PATH:B"
+if not defined BASH if exist "%ProgramFiles%\Git\bin\bash.exe" set "BASH=%ProgramFiles%\Git\bin\bash.exe"
+if not defined BASH if exist "%ProgramFiles(x86)%\Git\bin\bash.exe" set "BASH=%ProgramFiles(x86)%\Git\bin\bash.exe"
+if not defined BASH (
+  echo forgefpga-flow: no bash found: install Git for Windows, or put a bash.exe on the PATH 1>&2
+  exit /b 1
+)
+set "HERE=%HERE:\=/%"
+"%BASH%" "%HERE%forgefpga-flow" %*
+exit /b %ERRORLEVEL%
+C
+	;;
+esac
 
 REV_FLOW=$(git rev-parse HEAD) REV_NEXTPNR=$(git rev-parse HEAD:nextpnr) REV_DB=$(git rev-parse HEAD:db) \
 	python3 .github/scripts/build-info.py archive --date "$SUITE_DATE" --platform "$PLATFORM" \

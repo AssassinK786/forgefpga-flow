@@ -305,12 +305,8 @@ jobs:
           mkdir -p dist/archive
           tar -xzf dist/release/*.tgz -C dist/archive
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-
-      # Only what the flow itself needs: Python, and Yosys of oss-cad-suite D.
+      # Only what the flow itself needs: the oss-cad-suite D, for its Yosys and its own Python
+      # (bin/tabbypy3, lib/python3.exe), which the flow uses. The runner's Python is not set up.
       - name: Install the oss-cad-suite
         run: |
           bin=$(.github/scripts/install-suite.sh "${{ matrix.suite }}" "${{ needs.prepare.outputs.date }}" "$RUNNER_TEMP/suite" | tail -n 1)
@@ -326,9 +322,24 @@ jobs:
         shell: pwsh
         run: .github/scripts/test-package-windows.ps1 dist/archive
 
-      # The archive's own copy of the flow, with its own nextpnr-himbaechel.
-      - name: Run the flow from the release archive
-        run: dist/archive/bin/forgefpga-flow "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
+      # The archive's own copy of the flow, with its own nextpnr-himbaechel. It has to say that it ran
+      # with the suite's Python.
+      - name: Run the flow from the release archive (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          dist/archive/bin/forgefpga-flow "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES 2>&1 | tee flow.log
+          grep -q 'native: Python: .*/tabbypy3$' flow.log
+
+      # By its Windows launcher, bin/forgefpga-flow.cmd, from cmd.exe with only the suite's and Windows'
+      # own folders on the PATH: no bash of MSYS2, and the Python is lib/python3.exe of the suite.
+      - name: Run the flow from the release archive (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          set "PATH=%RUNNER_TEMP%\suite\oss-cad-suite\bin;%SystemRoot%\System32;%SystemRoot%"
+          dist\archive\bin\forgefpga-flow.cmd %DESIGN_TOP% %DESIGN_PINS% out %DESIGN_SOURCES% > flow.log 2>&1
+          type flow.log
+          findstr /R /C:"native: Python: .*python3.exe" flow.log
 
       - name: Upload the bitstream
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

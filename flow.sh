@@ -116,6 +116,9 @@ if [[ $ENGINE == native ]]; then
 		exit 1
 	}
 
+	pick_python
+	echo "native: Python: $FORGEFPGA_PYTHON" >&2
+
 	if [[ ${#VHDL_SOURCES[@]} -gt 0 ]]; then
 		command -v ghdl >/dev/null || {
 			echo "native: ghdl not found (required for VHDL sources)" >&2

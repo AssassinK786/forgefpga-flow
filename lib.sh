@@ -16,6 +16,31 @@ pick_engine() {
 	fi
 }
 
+# Sets FORGEFPGA_PYTHON, the Python the flow's tools run with, for the host's tools (ENGINE=native):
+#   1. FORGEFPGA_PYTHON, if set;
+#   2. the oss-cad-suite's own, next to nextpnr (NEXTPNR_BIN) or next to Yosys: bin/tabbypy3 on Linux and
+#      macOS, lib/python3.exe on Windows (the folder above bin/);
+#   3. python3 (or python) on the PATH.
+pick_python() {
+	local dir p
+	if [[ -z ${FORGEFPGA_PYTHON:-} ]]; then
+		for dir in "${NEXTPNR_BIN:-}" "$(dirname "$(command -v yosys 2>/dev/null || echo .)")"; do
+			[[ -d $dir ]] || continue
+			dir=$(cd "$dir" && pwd)
+			for p in "$dir/tabbypy3" "$dir/../lib/python3.exe"; do
+				[[ -f $p && -x $p ]] && FORGEFPGA_PYTHON=$p && break 2
+			done
+		done
+	fi
+	if [[ -z ${FORGEFPGA_PYTHON:-} ]]; then
+		FORGEFPGA_PYTHON=$(command -v python3 2>/dev/null || command -v python 2>/dev/null) || {
+			echo "native: no Python found: put the oss-cad-suite's bin/ on the PATH, or set FORGEFPGA_PYTHON" >&2
+			return 1
+		}
+	fi
+	export FORGEFPGA_PYTHON
+}
+
 # The absolute path of an existing file or folder, with symlinks resolved.
 # We use this function instead of realpath, since that may not work everywhere, e.g. macOS
 abspath() {

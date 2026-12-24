@@ -96,12 +96,17 @@ platforms is used. `.github/scripts/yosys-pairing.py` picks the suite and is ada
 
 Each has `bin/`, `lib/` and `share/` at its root, like openXC7's toolchain archives:
 `bin/nextpnr-himbaechel` (its libraries in `lib/`), `bin/forgefpga-flow`, which runs the flow with that
-binary (`forgefpga-flow <top> <pins.pcf> <out dir> <sources>...`; Python 3 and Yosys must be on the
-PATH), `share/forgefpga-flow/` with the flow scripts, tools and device database, and `BUILD-INFO.json`
+binary (`forgefpga-flow <top> <pins.pcf> <out dir> <sources>...`), `bin/forgefpga-flow.cmd` on Windows
+(it finds a bash for the script: next to itself, on the PATH or Git for Windows'), `share/forgefpga-flow/` with the flow scripts, tools and device database, and `BUILD-INFO.json`
 with the revisions and `yosys-release-tag`. Before they are attached, every archive is unpacked and
 its own `forgefpga-flow` is run, on a clean runner (Linux in a minimal container), and the bitstream must
 equal the container build's. `.github/scripts/make-archive.sh` builds them; the name prefix is
 `ARCHIVE_PREFIX` in `.github/workflows/build.yml`.
+
+The flow needs Yosys, and runs its Python tools with the oss-cad-suite's own Python, not a `python3` it
+has to find: `bin/tabbypy3` on Linux and macOS, `lib/python3.exe` on Windows, looked for next to
+`nextpnr-himbaechel` (the archive unpacked into the suite) and next to `yosys` (the suite's `bin/` on the
+PATH). `FORGEFPGA_PYTHON=...` picks another; without a suite, `python3` on the PATH is used.
 
 # How pin-mapping works
 
