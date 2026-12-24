@@ -98,7 +98,7 @@ platforms is used. `.github/scripts/yosys-pairing.py` picks the suite and is ada
     forgefpga-toolchain-windows-amd64-<YYYYMMDD>.tgz
 
 Each has `bin/`, `lib/` and `share/` at its root, like openXC7's toolchain archives:
-`bin/nextpnr-himbaechel` (its libraries in `lib/`), `bin/forgefpga-flow`, which runs the flow with that
+`bin/nextpnr-forgefpga` (its libraries in `lib/`), `bin/forgefpga-flow`, which runs the flow with that
 binary (`forgefpga-flow <top> <pins.pcf> <out dir> <sources>...`), `bin/forgefpga-flow.cmd` on Windows
 (it finds a bash for the script: next to itself, on the PATH or Git for Windows'), `share/forgefpga-flow/` with the flow scripts, tools and device database, and `BUILD-INFO.json`
 with the revisions and `yosys-release-tag`. Before they are attached, every archive is unpacked and
@@ -108,8 +108,16 @@ equal the container build's. `.github/scripts/make-archive.sh` builds them; the 
 
 The flow needs Yosys, and runs its Python tools with the oss-cad-suite's own Python, not a `python3` it
 has to find: `bin/tabbypy3` on Linux and macOS, `lib/python3.exe` on Windows, looked for next to
-`nextpnr-himbaechel` (the archive unpacked into the suite) and next to `yosys` (the suite's `bin/` on the
+`nextpnr-forgefpga` (the archive unpacked into the suite) and next to `yosys` (the suite's `bin/` on the
 PATH). `FORGEFPGA_PYTHON=...` picks another; without a suite, `python3` on the PATH is used.
+
+### The name of the binary
+
+The nextpnr of this flow is `nextpnr-himbaechel` built with the `slg47910` architecture, and it is installed
+as `nextpnr-forgefpga` (`install-native.sh`, the Containerfile, the archives): oss-cad-suite has a
+`nextpnr-himbaechel` of its own, without `slg47910`, and with both on the PATH the wrong one could run.
+The flow calls `nextpnr-forgefpga` only. Before this change the binary kept its upstream name; an old
+`build/native` has to be rebuilt with `./install-native.sh`. Its option `--device slg47910` is unchanged.
 
 # How pin-mapping works
 

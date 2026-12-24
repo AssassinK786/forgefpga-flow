@@ -38,7 +38,7 @@ esac
 for seed in 1 2 3; do
 
     : > tools.log
-    "$PYTHON" "$TOOLS/run_timeout.py" "${NEXTPNR_TIMEOUT:-200}" nextpnr-himbaechel --device slg47910 -o pins="$PINS" \
+    "$PYTHON" "$TOOLS/run_timeout.py" "${NEXTPNR_TIMEOUT:-200}" nextpnr-forgefpga --device slg47910 -o pins="$PINS" \
         -o placement=placement_raw.json -o routing=routing_raw.json --json netlist.json \
         -o speed="$speed" --freq "${FREQ:-50}" --timing-allow-fail --seed $seed > nextpnr.log 2>&1 &&
         "$PYTHON" "$TOOLS/hb_emit.py" "$CHIPDB" placement_raw.json routing_raw.json placement.json routing.json 2> tools.log &&

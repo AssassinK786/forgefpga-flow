@@ -27,8 +27,8 @@ trap 'chown -R "$OWNER" "$OUT" 2>/dev/null || true' EXIT
 export PYTHONDONTWRITEBYTECODE=1 DEBIAN_FRONTEND=noninteractive
 
 # The binary has to start before anything is installed.
-ldd "$TREE/bin/nextpnr-himbaechel"
-"$TREE/bin/nextpnr-himbaechel" --version
+ldd "$TREE/bin/nextpnr-forgefpga"
+"$TREE/bin/nextpnr-forgefpga" --version
 
 apt-get update -q
 apt-get install -qy --no-install-recommends ca-certificates curl

@@ -18,8 +18,8 @@ import os
 import sys
 
 PACKAGE = "forgefpga-toolchain"
-DESCRIPTION = ("ForgeFPGA toolchain for the Renesas SLG47910: nextpnr-himbaechel "
-               "with the slg47910 architecture, the device database and the flow that drives them")
+DESCRIPTION = ("ForgeFPGA toolchain for the Renesas SLG47910: nextpnr-forgefpga (nextpnr-himbaechel "
+               "with the slg47910 architecture), the device database and the flow that drives them")
 
 
 def common(date):
@@ -29,7 +29,7 @@ def common(date):
         "release-tag": date,
         "yosys-release-tag": date,
         "forgefpga-flow-revision": os.environ.get("REV_FLOW", ""),
-        "nextpnr-revision": os.environ.get("REV_NEXTPNR", ""),
+        "nextpnr-forgefpga-revision": os.environ.get("REV_NEXTPNR", ""),
         "forgefpga-db-revision": os.environ.get("REV_DB", ""),
     }
     repo = os.environ.get("GITHUB_REPOSITORY")
@@ -70,7 +70,7 @@ def main(argv=None):
             if part.get("yosys-release-tag") != args.date:
                 raise SystemExit(f"{path}: yosys-release-tag {part.get('yosys-release-tag')!r}, not {args.date}")
             packages.update(part["packages"])
-            for key in ("forgefpga-flow-revision", "nextpnr-revision", "forgefpga-db-revision"):
+            for key in ("forgefpga-flow-revision", "nextpnr-forgefpga-revision", "forgefpga-db-revision"):
                 info[key] = part[key]
             info["yosys-tested-version"] = part.get("yosys-tested-version", "")
         info["packages"] = dict(sorted(packages.items()))

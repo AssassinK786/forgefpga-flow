@@ -2,7 +2,7 @@
 
 # Builds the toolchain and runs the blink example through it, to produce a bitstream:
 #   container  the Containerfile image (the supported path), on Linux
-#   native     nextpnr-himbaechel (slg47910) built by install-native.sh on Linux, macOS and
+#   native     nextpnr-forgefpga (slg47910) built by install-native.sh on Linux, macOS and
 #              Windows (MSYS2 UCRT64), then ENGINE=native ./flow.sh
 #   compare    every other bitstream against the container's
 # The native build's installed tree is also packaged (bundle-native.sh) and run without the build
@@ -192,7 +192,7 @@ jobs:
           path: build/native
           key: nextpnr-v2-${{ matrix.os }}-${{ runner.arch }}-${{ steps.pins.outputs.nextpnr }}-${{ steps.pins.outputs.db }}-${{ hashFiles('install-native.sh') }}
 
-      - name: Build nextpnr-himbaechel (slg47910)
+      - name: Build nextpnr-forgefpga (slg47910)
         if: steps.cache.outputs.cache-hit != 'true'
         run: ./install-native.sh
 
@@ -329,7 +329,7 @@ jobs:
         shell: pwsh
         run: .github/scripts/test-package-windows.ps1 dist/archive
 
-      # The archive's own copy of the flow, with its own nextpnr-himbaechel. It has to say that it ran
+      # The archive's own copy of the flow, with its own nextpnr-forgefpga. It has to say that it ran
       # with the suite's Python.
       - name: Run the flow from the release archive (macOS)
         if: runner.os == 'macOS'

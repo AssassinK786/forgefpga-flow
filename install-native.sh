@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# This script builds nextpnr-himbaechel for the SLG47910 on the host, for ENGINE=native (no container).
+# This script builds nextpnr-himbaechel for the SLG47910 on the host, for ENGINE=native (no container),
+# and installs it as bin/nextpnr-forgefpga: oss-cad-suite has a nextpnr-himbaechel of its own, without the
+# slg47910 architecture, and the two must not be mixed up.
 # Needs a C++17 compiler, cmake, ninja, Boost (filesystem, program_options, thread, iostreams), Eigen3
 # and Python 3. Running the flow natively also needs Yosys 0.70 or newer.
 # Installs to build/native, PREFIX=... installs somewhere else.
@@ -34,6 +36,9 @@ cmake -S "$REPO/nextpnr" -B "$BUILD" -G Ninja \
 	${USE_IPO:+-DUSE_IPO=$USE_IPO}
 cmake --build "$BUILD"
 cmake --install "$BUILD"
+for ext in "" .exe; do
+	[[ -f $PREFIX/bin/nextpnr-himbaechel$ext ]] && mv -f "$PREFIX/bin/nextpnr-himbaechel$ext" "$PREFIX/bin/nextpnr-forgefpga$ext" || true
+done
 
 # Save the toolchain hash (nextpnr commit, db commit), so flow.sh knows when this has to run again
 {

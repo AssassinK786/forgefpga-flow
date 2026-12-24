@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Makes the installed tree from install-native.sh (build/native) relocatable: copies the shared
-# libraries nextpnr-himbaechel needs, other than the operating system's own, into <tree>/lib and
+# libraries nextpnr-forgefpga (nextpnr-himbaechel for the slg47910, renamed) needs, other than the operating system's own, into <tree>/lib and
 # points the binary at them, so the tree runs on a machine without the build dependencies
 # (Homebrew, MSYS2, apt packages).
 #   usage: ./bundle-native.sh <installed tree> [<destination>]
@@ -23,7 +23,7 @@ else
 	TREE=$SRC
 fi
 TREE=$(cd "$TREE" && pwd)
-BIN=$TREE/bin/nextpnr-himbaechel
+BIN=$TREE/bin/nextpnr-forgefpga
 [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && BIN+=.exe
 mkdir -p "$TREE/lib"
 

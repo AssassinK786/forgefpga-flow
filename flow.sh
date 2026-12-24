@@ -96,7 +96,8 @@ printf '%s\n' "$ys" >"$OUT/synth.ys"
 if [[ $ENGINE == native ]]; then
 
 	# When no container is used, we use the host's Yosys plus a
-	# nextpnr-himbaechel built with -DHIMBAECHEL_UARCH=slg47910
+	# nextpnr-forgefpga: nextpnr-himbaechel built with -DHIMBAECHEL_UARCH=slg47910 and installed under
+	# that name, since oss-cad-suite has a nextpnr-himbaechel without the slg47910 architecture
 
 	if [[ -z ${NEXTPNR_BIN:-} ]]; then
 		NEXTPNR_BIN=$REPO/build/native/bin
@@ -106,8 +107,10 @@ if [[ $ENGINE == native ]]; then
 
 	[[ -d $NEXTPNR_BIN ]] && export PATH="$NEXTPNR_BIN:$PATH"
 
-	command -v nextpnr-himbaechel >/dev/null || {
-		echo "native: nextpnr-himbaechel not found: run ./install-native.sh (or set NEXTPNR_BIN)" >&2
+	command -v nextpnr-forgefpga >/dev/null || {
+		echo "native: nextpnr-forgefpga not found: run ./install-native.sh (or set NEXTPNR_BIN)" >&2
+		[[ -x $NEXTPNR_BIN/nextpnr-himbaechel ]] &&
+			echo "native: $NEXTPNR_BIN has the older name nextpnr-himbaechel: it is renamed nextpnr-forgefpga, run ./install-native.sh again" >&2
 		exit 1
 	}
 

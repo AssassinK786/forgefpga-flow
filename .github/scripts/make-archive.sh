@@ -3,7 +3,7 @@
 
 # Packs a tree bundled by bundle-native.sh, together with the flow itself, into a release archive:
 #   <prefix>-<platform>-<YYYYMMDD>.tgz  with  bin/ lib/ share/ BUILD-INFO.json  at its root
-#     bin/nextpnr-himbaechel[.exe]   the bundled binary (its libraries in lib/)
+#     bin/nextpnr-forgefpga[.exe]   the bundled binary (its libraries in lib/)
 #     bin/forgefpga-flow             runs the flow with that binary: forgefpga-flow <top> <pins.pcf> <out> <sources>...
 #     bin/forgefpga-flow.cmd         (Windows only) starts it with a bash, for users who have none on the PATH
 #     share/nextpnr/                 as installed by install-native.sh
@@ -43,7 +43,7 @@ find "$ROOT/share/forgefpga-flow" -name '__pycache__' -prune -exec rm -rf {} +
 
 cat >"$ROOT/bin/forgefpga-flow" <<'W'
 #!/usr/bin/env bash
-# Runs the ForgeFPGA flow with the nextpnr-himbaechel next to this script.
+# Runs the ForgeFPGA flow with the nextpnr-forgefpga next to this script.
 #   usage: forgefpga-flow <top> <pins.pcf> <out dir> <source.{v,sv,vhd,vhdl}>...
 # Needs Yosys on the PATH (the oss-cad-suite's, with its own Python, which the flow uses: bin/tabbypy3
 # or lib/python3.exe), or next to this script. Without a suite, python3 on the PATH is used.

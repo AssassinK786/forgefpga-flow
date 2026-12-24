@@ -23,6 +23,7 @@ RUN cmake -S /src/nextpnr -B /src/build -G Ninja -DARCH=himbaechel -DHIMBAECHEL_
         -DHIMBAECHEL_SLG47910_DB=/src/forgefpga -DBUILD_PYTHON=OFF -DBUILD_GUI=OFF -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /src/build \
     && cmake --install /src/build \
+    && mv /usr/local/bin/nextpnr-himbaechel /usr/local/bin/nextpnr-forgefpga \
     && rm -rf /src
 
 WORKDIR /work
