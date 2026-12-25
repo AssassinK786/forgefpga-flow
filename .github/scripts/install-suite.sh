@@ -11,6 +11,9 @@ PLATFORM=${1:?usage: $0 <linux-x64|darwin-arm64|windows-x64> <YYYY-MM-DD> <dest>
 DATE=${2:?usage: $0 <platform> <YYYY-MM-DD> <dest>}
 DEST=${3:?usage: $0 <platform> <YYYY-MM-DD> <dest>}
 
+# Git Bash: RUNNER_TEMP is "D:\a\_temp"; tar -C cannot open that form, so use the POSIX path (/d/a/_temp).
+[[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && command -v cygpath >/dev/null && DEST=$(cygpath -u "$DEST")
+
 NAME=oss-cad-suite-$PLATFORM-${DATE//-/}.tgz
 mkdir -p "$DEST"
 curl -fsSL --retry 5 --retry-delay 10 -o "$DEST/$NAME" \
