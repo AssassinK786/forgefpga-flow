@@ -277,6 +277,88 @@ jobs:
             out/*.log
           if-no-files-found: error
 
+  # The flow with the Rust port of its tools (forgefpga-tools, see rust/README.md) instead of the Python ones, on Linux.
+  # Same nextpnr as the native job (its cache, which that job saved: needs), same Yosys; the bitstream has to be the
+  # container's (compare), so the Rust tools reproduce the Python ones byte for byte.
+  native-rust:
+    name: native, Rust tools (ubuntu-22.04)
+    needs: [prepare, native]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Read the pinned versions
+        id: pins
+        run: |
+          echo "nextpnr=$(git rev-parse HEAD:nextpnr)" >> "$GITHUB_OUTPUT"
+          echo "db=$(git rev-parse HEAD:db)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the oss-cad-suite
+        run: |
+          bin=$(.github/scripts/install-suite.sh linux-x64 "${{ needs.prepare.outputs.date }}" "$RUNNER_TEMP/suite" | tail -n 1)
+          echo "SUITE_BIN=$bin" >> "$GITHUB_ENV"
+
+      # nextpnr-forgefpga as the native job built it: same key, restored only (the job fails if it is missing).
+      - name: Restore nextpnr
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/native
+          key: nextpnr-v2-ubuntu-22.04-${{ runner.arch }}-${{ steps.pins.outputs.nextpnr }}-${{ steps.pins.outputs.db }}-${{ hashFiles('install-native.sh') }}
+          fail-on-cache-miss: true
+
+      # rustup is on the runner; the toolchain is the stable one, the crates are in rust/Cargo.lock (--locked).
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo --version
+
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/target
+          key: cargo-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust/Cargo.lock', 'rust/Cargo.toml') }}
+          restore-keys: cargo-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Build forgefpga-tools
+        run: ./install-tools.sh
+
+      - name: Test the Rust tools
+        run: cargo test --release --locked --manifest-path rust/Cargo.toml
+
+      # FORGEFPGA_TOOLS=rust fails if the binary is missing, instead of falling back to the Python tools.
+      - name: Run the flow with the Rust tools
+        env:
+          ENGINE: native
+          FORGEFPGA_TOOLS: rust
+        run: |
+          export PATH="$SUITE_BIN:$PATH"
+          yosys -V
+          ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES 2>&1 | tee flow.log
+          grep -q 'native: tools: .*/forgefpga-tools' flow.log
+          sha256sum out/bitstream_spi.bin
+
+      - name: Upload the bitstream
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bitstream-native-rust-Linux
+          path: |
+            out/bitstream_spi.bin
+            out/*.log
+          if-no-files-found: error
+
   clean:
     name: clean (${{ matrix.os }})
     needs: [prepare, native]
@@ -358,7 +440,7 @@ jobs:
           if-no-files-found: error
 
   compare:
-    needs: [container, native, clean]
+    needs: [container, native, native-rust, clean]
     if: ${{ !cancelled() && needs.container.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
