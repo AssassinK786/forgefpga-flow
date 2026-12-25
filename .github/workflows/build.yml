@@ -200,10 +200,21 @@ jobs:
         env:
           ENGINE: native
         run: |
+          # Windows: Yosys (oss-cad-suite, built with MSYS2 MINGW64, GCC 15) and nextpnr-forgefpga (built here with
+          # UCRT64, GCC 16) need DLLs of the same names (libstdc++-6, libgcc_s_seh-1, libwinpthread-1) that are
+          # not interchangeable, and flow.sh puts build/native/bin on the PATH, so no PATH order serves both.
+          # A program loads the DLLs next to its .exe before it looks at the PATH: give each its own.
+          #  - nextpnr-forgefpga gets UCRT64's (ldd runs here, before the PATH is changed: UCRT64 is first);
+          #  - the suite's bin/ gets the suite's own copies from lib/, for Yosys and its tools.
+          if [[ $RUNNER_OS == Windows ]]; then
+            ldd build/native/bin/nextpnr-forgefpga.exe | awk '/\/ucrt64\//{print $3}' | xargs -r cp -n -t build/native/bin/
+            for d in libstdc++-6 libgcc_s_seh-1 libwinpthread-1; do cp -n "$(cygpath -u "$SUITE_BIN")/../lib/$d.dll" "$(cygpath -u "$SUITE_BIN")/"; done
+            ls build/native/bin
+          fi
           export PATH="$(cygpath -u "$SUITE_BIN" 2>/dev/null || printf '%s' "$SUITE_BIN"):$PATH"
-          # Windows: the suite's DLLs are in oss-cad-suite/lib (its environment.bat puts bin and lib on the PATH).
-          # At the end, so that nextpnr-forgefpga (built with MSYS2 UCRT64) loads UCRT64's DLLs, not the suite's.
-          if [[ $RUNNER_OS == Windows ]]; then export PATH="$PATH:$(cygpath -u "$SUITE_BIN")/../lib"; fi
+          # Windows: the rest of the suite's DLLs (libffi, readline, tcl, zlib, ...) are in oss-cad-suite/lib (its
+          # environment.bat puts bin and lib on the PATH). At the front, as the suite's environment does.
+          if [[ $RUNNER_OS == Windows ]]; then export PATH="$(cygpath -u "$SUITE_BIN")/../lib:$PATH"; fi
           yosys -V
           echo "YOSYS_VERSION=$(yosys -V)" >> "$GITHUB_ENV"
           ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
@@ -218,7 +229,7 @@ jobs:
             tail -n 60 "$f"
           done
           if [[ $RUNNER_OS == Windows ]]; then
-            export PATH="$PWD/build/native/bin:$(cygpath -u "$SUITE_BIN"):$PATH:$(cygpath -u "$SUITE_BIN")/../lib"
+            export PATH="$PWD/build/native/bin:$(cygpath -u "$SUITE_BIN")/../lib:$(cygpath -u "$SUITE_BIN"):$PATH"
             py="$(cygpath -u "$SUITE_BIN")/../lib/python3.exe"
             echo "===== diagnostics"
             "$py" --version || echo "python3.exe exit $?"
