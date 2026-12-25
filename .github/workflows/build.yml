@@ -223,8 +223,8 @@ jobs:
             echo "===== diagnostics"
             "$py" --version || echo "python3.exe exit $?"
             command -v nextpnr-forgefpga || echo "nextpnr-forgefpga not on the PATH"
-            nextpnr-forgefpga --version; echo "nextpnr-forgefpga --version: exit $?"
-            "$py" tools/run_timeout.py 30 nextpnr-forgefpga --version; echo "run_timeout.py: exit $?"
+            nextpnr-forgefpga --version && echo "nextpnr-forgefpga --version: exit 0" || echo "nextpnr-forgefpga --version: exit $?"
+            "$py" tools/run_timeout.py 30 nextpnr-forgefpga --version && echo "run_timeout.py: exit 0" || echo "run_timeout.py: exit $?"
           fi
 
       # The installed tree with its libraries bundled, to run without the build dependencies.
