@@ -1,0 +1,124 @@
+Info: Using uarch 'slg47910' for device 'slg47910'
+
+Info: slg47910: packed 1 distributed RAM / SRL memory site(s)
+Info: slg47910: 7 falling-edge cell(s) on clk (W0) mapped to domain 1 (CLK_9_INV=1)
+Info: slg47910: packed 1 output and 0 input IOB flip-flop(s)
+Info: slg47910: 2 carry chains
+Info: slg47910: 0 flip-flops hold a constant D in a LUT of their own
+Info: slg47910: 7 slices of logic in 136 sites: at most 2 slices a site
+Info: slg47910: 7 cell(s) on $clk_inv_clk timed on the falling edge of clk
+Info: Checksum: 0x4800232c
+
+Info: Device utilisation:
+Info: 	             SLG_LUT:      17/    560     3%
+Info: 	              SLG_FF:      10/   1120     0%
+Info: 	             SLG_IOB:       6/    184     3%
+Info: 	           SLG_CLKIN:       2/      7    28%
+Info: 	           SLG_CARRY:      10/    560     1%
+Info: 	           SLG_MUXF7:       0/    280     0%
+Info: 	           SLG_MUXF8:       0/    140     0%
+Info: 	            SLG_LUTL:       0/    560     0%
+Info: 	             SLG_RAM:       1/     40     2%
+
+Info: Placed 8 cells based on constraints.
+Info: Creating initial analytic placement for 8 cells, random placement wirelen = 316.
+Info:     at initial placer iter 0, wirelen = 60
+Info:     at initial placer iter 1, wirelen = 63
+Info:     at initial placer iter 2, wirelen = 59
+Info:     at initial placer iter 3, wirelen = 63
+Info: Running main analytical placer, max placement attempts per cell = 10000.
+Info:     at iteration #1, type ALL: wirelen solved = 59, spread = 68, legal = 135; time = 0.00s
+Info:     at iteration #2, type ALL: wirelen solved = 60, spread = 73, legal = 99; time = 0.00s
+Info:     at iteration #3, type ALL: wirelen solved = 63, spread = 76, legal = 113; time = 0.00s
+Info:     at iteration #4, type ALL: wirelen solved = 64, spread = 83, legal = 127; time = 0.00s
+Info:     at iteration #5, type ALL: wirelen solved = 73, spread = 120, legal = 131; time = 0.00s
+Info:     at iteration #6, type ALL: wirelen solved = 66, spread = 107, legal = 121; time = 0.00s
+Info:     at iteration #7, type ALL: wirelen solved = 69, spread = 94, legal = 105; time = 0.00s
+Info: HeAP Placer Time: 0.03s
+Info:   of which solving equations: 0.00s
+Info:   of which spreading cells: 0.00s
+Info:   of which strict legalisation: 0.01s
+
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 2, wirelen = 99
+Info:   at iteration #3: temp = 0.000000, timing cost = 1, wirelen = 87 
+Info: SA placement time 0.01s
+
+Info: Max frequency for clock 'clk': 109.67 MHz (PASS at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [   141,   1037) |* 
+Info: [  1037,   1933) | 
+Info: [  1933,   2829) | 
+Info: [  2829,   3725) | 
+Info: [  3725,   4621) | 
+Info: [  4621,   5517) | 
+Info: [  5517,   6413) | 
+Info: [  6413,   7309) | 
+Info: [  7309,   8205) | 
+Info: [  8205,   9101) | 
+Info: [  9101,   9997) | 
+Info: [  9997,  10893) | 
+Info: [ 10893,  11789) | 
+Info: [ 11789,  12685) | 
+Info: [ 12685,  13581) | 
+Info: [ 13581,  14477) |***** 
+Info: [ 14477,  15373) |**** 
+Info: [ 15373,  16269) |* 
+Info: [ 16269,  17165) | 
+Info: [ 17165,  18061) |****** 
+Info: Checksum: 0x6aadd103
+Info: Running router2...
+Info: Setting up routing resources...
+Info: Running main router loop...
+Info:     iter=1 wires=226 overused=3 overuse=3 archfail=NA
+Info:     iter=2 wires=228 overused=0 overuse=0 archfail=0
+Info: Checksum: 0x72ec3fb7
+Info: Router2 time 0.08s
+
+Info: Critical path report for clock 'clk' (posedge -> negedge):
+Info:       type curr  total name
+Info:   clk-to-q  0.80  0.80 Source $auto$ff.cc:337:slice$1124.Q
+Info:    routing  2.84  3.64 Net cnt_pos[0] (27,26) -> (25,28)
+Info:                          Sink $abc$20135$lut$aiger$o14.I0
+Info:                          Defined in:
+Info:                               <repo>/tests/negedge_clk.v:10.15-10.22
+Info:      logic  2.11  5.76 Source $abc$20135$lut$aiger$o14.O
+Info:    routing  1.16  6.91 Net $abc$20135$aiger$o14 (25,28) -> (25,31)
+Info:                          Sink $io_out[2].PAD
+Info:      setup  0.95  7.86 Source $io_out[2].PAD
+Info: 3.86 ns logic, 4.00 ns routing
+
+Info: Max frequency for clock 'clk': 63.63 MHz (PASS at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [  2142,   2809) |* 
+Info: [  2809,   3476) | 
+Info: [  3476,   4143) | 
+Info: [  4143,   4810) | 
+Info: [  4810,   5477) | 
+Info: [  5477,   6144) | 
+Info: [  6144,   6811) | 
+Info: [  6811,   7478) | 
+Info: [  7478,   8145) | 
+Info: [  8145,   8812) | 
+Info: [  8812,   9479) | 
+Info: [  9479,  10146) | 
+Info: [ 10146,  10813) | 
+Info: [ 10813,  11480) | 
+Info: [ 11480,  12147) |***** 
+Info: [ 12147,  12814) |*** 
+Info: [ 12814,  13481) |* 
+Info: [ 13481,  14148) |* 
+Info: [ 14148,  14815) | 
+Info: [ 14815,  15482) |****** 
+Info: slg47910: placed and routed at corner ss0p99v85c_RCworst
+Info: slg47910: at corner tt1p1v25c_Typical: Max frequency for clock 'clk': 114.05 MHz
+
+Info: Program finished normally.

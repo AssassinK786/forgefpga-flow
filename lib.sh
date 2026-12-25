@@ -41,6 +41,41 @@ pick_python() {
 	export FORGEFPGA_PYTHON
 }
 
+# Sets FORGEFPGA_TOOLS to rust or python: which implementation of the flow's tools (tools/*.py or the
+# forgefpga-tools binary, see rust/) steps.sh runs. FORGEFPGA_TOOLS=python|rust forces one (rust without
+# the binary is an error); otherwise (auto, the default) it is rust when the binary is there and runs
+# on this machine, else python. The binary is FORGEFPGA_TOOLS_BIN, by default build/native/bin/forgefpga-tools
+# (install-tools.sh puts it there). Needs REPO.
+pick_tools() {
+	local bin=${FORGEFPGA_TOOLS_BIN:-} want=${FORGEFPGA_TOOLS:-auto}
+	if [[ -z $bin ]]; then
+		for bin in "$REPO/build/native/bin/forgefpga-tools" "$REPO/build/native/bin/forgefpga-tools.exe"; do
+			[[ -f $bin ]] && break
+		done
+		[[ -f $bin ]] || bin=
+	fi
+	case $want in
+	python) FORGEFPGA_TOOLS=python ;;
+	rust | auto)
+		if [[ -f $bin && -x $bin ]] && "$bin" --version >/dev/null 2>&1; then
+			FORGEFPGA_TOOLS=rust
+			FORGEFPGA_TOOLS_BIN=$bin
+			export FORGEFPGA_TOOLS_BIN
+		elif [[ $want == rust ]]; then
+			echo "FORGEFPGA_TOOLS=rust: no working forgefpga-tools binary at ${bin:-$REPO/build/native/bin/forgefpga-tools}: run ./install-tools.sh (or set FORGEFPGA_TOOLS_BIN)" >&2
+			return 1
+		else
+			FORGEFPGA_TOOLS=python
+		fi
+		;;
+	*)
+		echo "FORGEFPGA_TOOLS must be python, rust or auto (not $want)" >&2
+		return 1
+		;;
+	esac
+	export FORGEFPGA_TOOLS
+}
+
 # The absolute path of an existing file or folder, with symlinks resolved.
 # We use this function instead of realpath, since that may not work everywhere, e.g. macOS
 abspath() {

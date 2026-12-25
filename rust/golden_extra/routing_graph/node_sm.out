@@ -1,0 +1,11 @@
+Node 0: Routing node
+  Grid: (0, 0)
+  SM: U0B0N0
+  Out-edges (4):
+    -> 8 (cost=647333) [routing (0,0) U1B0N0]
+    -> 11 (cost=860361) [routing (0,0) U1B1N0]
+    -> 13 (cost=1212671) [routing (0,0) U1B2N0]
+    -> 15 (cost=1229057) [routing (0,0) U1B3N0]
+  In-edges (2):
+    <- 48536 (cost=0) [sitepin (0,0) site=(182,0)L6 pin=4]
+    <- 48537 (cost=0) [sitepin (0,0) site=(182,0)L6 pin=5]

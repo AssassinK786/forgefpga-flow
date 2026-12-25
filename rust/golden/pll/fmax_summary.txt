@@ -1,0 +1,1 @@
+  Fmax pll_clk: 92.8 MHz worst case (PASS at 50 MHz), 177.3 MHz typical

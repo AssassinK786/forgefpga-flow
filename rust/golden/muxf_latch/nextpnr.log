@@ -1,0 +1,167 @@
+Info: Using uarch 'slg47910' for device 'slg47910'
+
+Info: slg47910: 2 flip-flops on div[3], a clock made in the fabric: out at pad (31,11), back on E0
+Info: slg47910: packed 2 output and 0 input IOB flip-flop(s)
+Info: slg47910: 2 MUXF7, 1 MUXF8
+Info: slg47910: 1 carry chains
+Info: slg47910: 0 flip-flops hold a constant D in a LUT of their own
+Info: slg47910: 9 slices of logic in 138 sites: at most 2 slices a site
+Info: Checksum: 0x7c1d44b5
+
+Info: Device utilisation:
+Info: 	             SLG_LUT:      17/    560     3%
+Info: 	              SLG_FF:       4/   1120     0%
+Info: 	             SLG_IOB:      14/    184     7%
+Info: 	           SLG_CLKIN:       2/      7    28%
+Info: 	           SLG_CARRY:       4/    560     0%
+Info: 	           SLG_MUXF7:       2/    280     0%
+Info: 	           SLG_MUXF8:       1/    140     0%
+Info: 	            SLG_LUTL:       0/    560     0%
+Info: 	             SLG_RAM:       0/     40     0%
+
+Info: Placed 16 cells based on constraints.
+Info: Creating initial analytic placement for 9 cells, random placement wirelen = 476.
+Info:     at initial placer iter 0, wirelen = 279
+Info:     at initial placer iter 1, wirelen = 276
+Info:     at initial placer iter 2, wirelen = 272
+Info:     at initial placer iter 3, wirelen = 269
+Info: Running main analytical placer, max placement attempts per cell = 10000.
+Info:     at iteration #1, type ALL: wirelen solved = 269, spread = 272, legal = 272; time = 0.00s
+Info: HeAP Placer Time: 0.01s
+Info:   of which solving equations: 0.00s
+Info:   of which spreading cells: 0.00s
+Info:   of which strict legalisation: 0.00s
+
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 2, wirelen = 272
+Info:   at iteration #2: temp = 0.000000, timing cost = 2, wirelen = 270 
+Info: SA placement time 0.00s
+
+Info: Max frequency for clock 'clk': 184.98 MHz (PASS at 50.00 MHz)
+
+Info: Clock '$lac_clk' has no interior paths
+
+Info: Max delay posedge clk -> posedge $lac_clk: 7.05 ns
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [ 14594,  14657) |* 
+Info: [ 14657,  14720) | 
+Info: [ 14720,  14783) |* 
+Info: [ 14783,  14846) | 
+Info: [ 14846,  14909) |* 
+Info: [ 14909,  14972) | 
+Info: [ 14972,  15035) | 
+Info: [ 15035,  15098) | 
+Info: [ 15098,  15161) | 
+Info: [ 15161,  15224) | 
+Info: [ 15224,  15287) | 
+Info: [ 15287,  15350) | 
+Info: [ 15350,  15413) | 
+Info: [ 15413,  15476) | 
+Info: [ 15476,  15539) | 
+Info: [ 15539,  15602) | 
+Info: [ 15602,  15665) | 
+Info: [ 15665,  15728) | 
+Info: [ 15728,  15791) | 
+Info: [ 15791,  15854) |* 
+Info: Checksum: 0x8a102614
+Info: Running router2...
+Info: Setting up routing resources...
+Info: Running main router loop...
+Info:     iter=1 wires=247 overused=4 overuse=4 archfail=NA
+Info:     iter=2 wires=248 overused=0 overuse=0 archfail=0
+Info: Checksum: 0x70d163ab
+Info: Router2 time 0.13s
+
+Info: Critical path report for clock 'clk' (posedge -> posedge):
+Info:       type curr  total name
+Info:   clk-to-q  0.80  0.80 Source $auto$ff.cc:337:slice$1132.Q
+Info:    routing  2.28  3.08 Net div[0] (13,26) -> (13,26)
+Info:                          Sink $abc$20091$lut$not$aiger20090$10.I0
+Info:                          Defined in:
+Info:                               <repo>/tests/muxf_latch.v:11.15-11.18
+Info:      logic  1.49  4.57 Source $abc$20091$lut$not$aiger20090$10.O
+Info:    routing  0.00  4.57 Net $abc$20091$aiger$o17 (13,26) -> (13,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit0.P
+Info:      logic  0.93  5.50 Source $auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit0.CO
+Info:    routing  0.00  5.50 Net $auto$alumacc.cc:578:replace_alu$1121.CO[0] (13,26) -> (13,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit1.CI
+Info:                          Defined in:
+Info:                               <repo>/tests/muxf_latch.v:12.34-12.44
+Info:                               <suite>/lib/../share/yosys/xilinx/arith_map.v:116.23-116.25
+Info:      logic  0.16  5.65 Source $auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit1.CO
+Info:    routing  0.00  5.65 Net $auto$alumacc.cc:578:replace_alu$1121.CO[1] (13,26) -> (13,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit2.CI
+Info:                          Defined in:
+Info:                               <repo>/tests/muxf_latch.v:12.34-12.44
+Info:                               <suite>/lib/../share/yosys/xilinx/arith_map.v:116.23-116.25
+Info:      logic  0.16  5.81 Source $auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit2.CO
+Info:    routing  0.00  5.81 Net $auto$alumacc.cc:578:replace_alu$1121.CO[2] (13,26) -> (13,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit3.CI
+Info:                          Defined in:
+Info:                               <repo>/tests/muxf_latch.v:12.34-12.44
+Info:                               <suite>/lib/../share/yosys/xilinx/arith_map.v:116.23-116.25
+Info:      logic  0.93  6.73 Source $auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit3.O
+Info:    routing  0.00  6.73 Net $auto$alumacc.cc:578:replace_alu$1121.Y[3] (13,26) -> (13,26)
+Info:                          Sink $auto$ff.cc:337:slice$1135.D
+Info:                          Defined in:
+Info:                               <repo>/tests/muxf_latch.v:12.34-12.44
+Info:                               <suite>/lib/../share/yosys/xilinx/arith_map.v:112.26-112.27
+Info:      setup  0.95  7.68 Source $auto$ff.cc:337:slice$1135.D
+Info: 5.41 ns logic, 2.28 ns routing
+
+Info: Critical path report for cross-domain path 'posedge clk' -> 'posedge $lac_clk':
+Info:       type curr  total name
+Info:   clk-to-q  0.80  0.80 Source $auto$ff.cc:337:slice$1134.Q
+Info:    routing  2.70  3.51 Net div[2] (13,26) -> (17,26)
+Info:                          Sink $auto$ff.cc:337:slice$1129.I1
+Info:                          Defined in:
+Info:                               <repo>/tests/muxf_latch.v:7.18-7.25
+Info:      logic  1.49  5.00 Source $auto$ff.cc:337:slice$1129.O
+Info:    routing  1.84  6.83 Net lat (17,26) -> (23,26)
+Info:                          Sink $abc$20091$lut$aiger$o25.I0
+Info:                          Defined in:
+Info:                               <repo>/tests/muxf_latch.v:22.9-22.12
+Info:      logic  2.11  8.94 Source $abc$20091$lut$aiger$o25.O
+Info:    routing  2.18  11.13 Net $abc$20091$aiger$o25 (23,26) -> (25,31)
+Info:                          Sink $io_out_bus[2].PAD
+Info:      setup  0.95  12.07 Source $io_out_bus[2].PAD
+Info: 5.35 ns logic, 6.72 ns routing
+
+Info: Max frequency for clock 'clk': 130.19 MHz (PASS at 50.00 MHz)
+
+Info: Clock '$lac_clk' has no interior paths
+
+Info: Max delay posedge clk -> posedge $lac_clk: 12.07 ns
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [ 12319,  12382) |* 
+Info: [ 12382,  12445) | 
+Info: [ 12445,  12508) |* 
+Info: [ 12508,  12571) | 
+Info: [ 12571,  12634) |* 
+Info: [ 12634,  12697) | 
+Info: [ 12697,  12760) | 
+Info: [ 12760,  12823) | 
+Info: [ 12823,  12886) | 
+Info: [ 12886,  12949) | 
+Info: [ 12949,  13012) | 
+Info: [ 13012,  13075) | 
+Info: [ 13075,  13138) | 
+Info: [ 13138,  13201) | 
+Info: [ 13201,  13264) | 
+Info: [ 13264,  13327) | 
+Info: [ 13327,  13390) | 
+Info: [ 13390,  13453) | 
+Info: [ 13453,  13516) | 
+Info: [ 13516,  13579) |* 
+Info: slg47910: placed and routed at corner ss0p99v85c_RCworst
+Info: slg47910: at corner tt1p1v25c_Typical: Max frequency for clock 'clk': 240.15 MHz
+
+Info: Program finished normally.

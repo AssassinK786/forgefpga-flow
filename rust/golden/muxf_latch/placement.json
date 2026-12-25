@@ -1,0 +1,829 @@
+{
+ "bram_clocks": [],
+ "brams": "",
+ "carries": [
+  {
+   "ci": -1,
+   "di": 0,
+   "di_pin": -1,
+   "name": "$auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit3",
+   "slice": 3,
+   "xmux": "",
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8,
+   "di_inverted": 0
+  },
+  {
+   "ci": -1,
+   "di": 0,
+   "di_pin": -1,
+   "name": "$auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit2",
+   "slice": 2,
+   "xmux": "",
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8,
+   "di_inverted": 0
+  },
+  {
+   "ci": -1,
+   "di": 0,
+   "di_pin": -1,
+   "name": "$auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit1",
+   "slice": 1,
+   "xmux": "",
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8,
+   "di_inverted": 0
+  },
+  {
+   "ci": 0,
+   "di": 1,
+   "di_pin": -1,
+   "name": "$auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit0",
+   "slice": 0,
+   "xmux": "",
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8,
+   "di_inverted": 0
+  }
+ ],
+ "clocks": [
+  {
+   "domain": 1,
+   "inverted": 0,
+   "name": "$clk_$lac",
+   "net": "$lac_clk",
+   "port": "$lac",
+   "side": "E",
+   "token": "E0"
+  },
+  {
+   "domain": 0,
+   "inverted": 0,
+   "name": "$clk_clk",
+   "net": "clk",
+   "port": "clk",
+   "side": "W",
+   "token": "W0"
+  }
+ ],
+ "ffs": [
+  {
+   "ce_net": "$PACKER_VCC",
+   "ce_pin": -1,
+   "clk_domain": 0,
+   "clk_net": "clk",
+   "clk_pin": -1,
+   "clk_side": "W",
+   "clk_token": "W0",
+   "d_pin": -1,
+   "ff_type": "FDRE",
+   "init": 0,
+   "is_c_inverted": 0,
+   "is_d_inverted": 0,
+   "is_r_inverted": 0,
+   "is_s_inverted": 0,
+   "name": "$auto$ff.cc:337:slice$1135",
+   "slice": 3,
+   "slot": "XQ",
+   "sr_net": "$PACKER_GND",
+   "sr_pin": -1,
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8,
+   "aq1_sel": 8,
+   "ce_inverted": 0,
+   "sr_inverted": 0,
+   "d_inverted": 0
+  },
+  {
+   "ce_net": "$PACKER_VCC",
+   "ce_pin": -1,
+   "clk_domain": 0,
+   "clk_net": "clk",
+   "clk_pin": -1,
+   "clk_side": "W",
+   "clk_token": "W0",
+   "d_pin": -1,
+   "ff_type": "FDRE",
+   "init": 0,
+   "is_c_inverted": 0,
+   "is_d_inverted": 0,
+   "is_r_inverted": 0,
+   "is_s_inverted": 0,
+   "name": "$auto$ff.cc:337:slice$1134",
+   "slice": 2,
+   "slot": "XQ",
+   "sr_net": "$PACKER_GND",
+   "sr_pin": -1,
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8,
+   "aq1_sel": 16,
+   "ce_inverted": 0,
+   "sr_inverted": 0,
+   "d_inverted": 0
+  },
+  {
+   "ce_net": "$PACKER_VCC",
+   "ce_pin": -1,
+   "clk_domain": 0,
+   "clk_net": "clk",
+   "clk_pin": -1,
+   "clk_side": "W",
+   "clk_token": "W0",
+   "d_pin": -1,
+   "ff_type": "FDRE",
+   "init": 0,
+   "is_c_inverted": 0,
+   "is_d_inverted": 0,
+   "is_r_inverted": 0,
+   "is_s_inverted": 0,
+   "name": "$auto$ff.cc:337:slice$1133",
+   "slice": 1,
+   "slot": "XQ",
+   "sr_net": "$PACKER_GND",
+   "sr_pin": -1,
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8,
+   "aq1_sel": 16,
+   "ce_inverted": 0,
+   "sr_inverted": 0,
+   "d_inverted": 0
+  },
+  {
+   "ce_net": "$PACKER_VCC",
+   "ce_pin": -1,
+   "clk_domain": 0,
+   "clk_net": "clk",
+   "clk_pin": -1,
+   "clk_side": "W",
+   "clk_token": "W0",
+   "d_pin": -1,
+   "ff_type": "FDRE",
+   "init": 0,
+   "is_c_inverted": 0,
+   "is_d_inverted": 0,
+   "is_r_inverted": 0,
+   "is_s_inverted": 0,
+   "name": "$auto$ff.cc:337:slice$1132",
+   "slice": 0,
+   "slot": "XQ",
+   "sr_net": "$PACKER_GND",
+   "sr_pin": -1,
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8,
+   "aq1_sel": 16,
+   "ce_inverted": 0,
+   "sr_inverted": 0,
+   "d_inverted": 0
+  }
+ ],
+ "gpio_config": [],
+ "held_controls": [
+  {
+   "bram": 0,
+   "out": 0,
+   "value": 1,
+   "x": 12,
+   "y": 31
+  }
+ ],
+ "iobs": [
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "input",
+   "domain": 0,
+   "gx": 8,
+   "gy": 0,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [
+    0
+   ],
+   "name": "$io_in_bus[2]",
+   "net": "",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": -1,
+   "pad_in_sm": "",
+   "pad_in_d0_branch": -1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "input",
+   "domain": 0,
+   "gx": 9,
+   "gy": 0,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [
+    0
+   ],
+   "name": "$io_in_bus[3]",
+   "net": "",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": -1,
+   "pad_in_sm": "",
+   "pad_in_d0_branch": -1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "input",
+   "domain": 0,
+   "gx": 10,
+   "gy": 0,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [
+    0
+   ],
+   "name": "$io_in_bus[4]",
+   "net": "",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": -1,
+   "pad_in_sm": "",
+   "pad_in_d0_branch": -1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "input",
+   "domain": 0,
+   "gx": 22,
+   "gy": 0,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [
+    0
+   ],
+   "name": "$io_in_bus[5]",
+   "net": "",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": -1,
+   "pad_in_sm": "",
+   "pad_in_d0_branch": -1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "input",
+   "domain": 0,
+   "gx": 23,
+   "gy": 0,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [
+    0
+   ],
+   "name": "$io_in_bus[6]",
+   "net": "",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": -1,
+   "pad_in_sm": "",
+   "pad_in_d0_branch": -1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "input",
+   "domain": 0,
+   "gx": 24,
+   "gy": 0,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [
+    0
+   ],
+   "name": "$io_in_bus[7]",
+   "net": "",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": -1,
+   "pad_in_sm": "",
+   "pad_in_d0_branch": -1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "output",
+   "domain": 0,
+   "gx": 27,
+   "gy": 31,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [],
+   "name": "$io_out_bus[0]",
+   "net": "$io_out_bus[0]$buf_PAD_o",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": 1,
+   "pad_in_sm": "X26Y31/D0B2N0",
+   "pad_in_d0_branch": 2,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "output",
+   "domain": 0,
+   "gx": 26,
+   "gy": 31,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [],
+   "name": "$io_out_bus[1]",
+   "net": "out_bus[1]",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": 1,
+   "pad_in_sm": "X26Y30/D0B1N0",
+   "pad_in_d0_branch": 1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "output",
+   "domain": 1,
+   "gx": 25,
+   "gy": 31,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [],
+   "name": "$io_out_bus[2]",
+   "net": "$abc$20091$aiger$o25",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 1,
+   "pad_in_pin": 3,
+   "pad_in_sm": "X24Y31/D0B2N0",
+   "pad_in_d0_branch": 2,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "output",
+   "domain": 1,
+   "gx": 24,
+   "gy": 31,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [],
+   "name": "$io_out_bus[3]",
+   "net": "$io_out_bus[3]$buf_PAD_o",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 1,
+   "pad_in_pin": 2,
+   "pad_in_sm": "X24Y30/D0B1N0",
+   "pad_in_d0_branch": 1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 1,
+   "dir": "output",
+   "domain": 0,
+   "gx": 11,
+   "gy": 31,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [],
+   "name": "$lac_31_11",
+   "net": "$lac_31_11$buf_PAD_o",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": 2,
+   "pad_in_sm": "X11Y31/D0B0N0",
+   "pad_in_d0_branch": 0,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "output",
+   "domain": 0,
+   "gx": 25,
+   "gy": 0,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [],
+   "name": "$io_OSC_CTRL_EN",
+   "net": "$PACKER_VCC",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": 2,
+   "pad_in_sm": "X25Y1/D0B1N0",
+   "pad_in_d0_branch": 1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "input",
+   "domain": 0,
+   "gx": 6,
+   "gy": 0,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [
+    0
+   ],
+   "name": "$io_in_bus[0]",
+   "net": "",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": -1,
+   "pad_in_sm": "",
+   "pad_in_d0_branch": -1,
+   "oe_d0_branch": -1
+  },
+  {
+   "bram": 0,
+   "control": 0,
+   "dir": "input",
+   "domain": 0,
+   "gx": 7,
+   "gy": 0,
+   "in_ff": 0,
+   "in_ff_domain": 0,
+   "inputs": [
+    0
+   ],
+   "name": "$io_in_bus[1]",
+   "net": "",
+   "oe_net": "",
+   "oe_sm": "",
+   "out_ff": 0,
+   "pad_in_pin": -1,
+   "pad_in_sm": "",
+   "pad_in_d0_branch": -1,
+   "oe_d0_branch": -1
+  }
+ ],
+ "luts": [
+  {
+   "init": 0,
+   "name": "$PACKER_GND_DRV",
+   "pins": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 0,
+   "site_type": "L0",
+   "sx": 9,
+   "sy": 3
+  },
+  {
+   "init": 18446744073709551615,
+   "name": "$PACKER_VCC_DRV",
+   "pins": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 2,
+   "site_type": "L0",
+   "sx": 0,
+   "sy": 5
+  },
+  {
+   "init": 2,
+   "name": "$lac_31_11$buf_PAD",
+   "pins": [
+    12,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 2,
+   "site_type": "L0",
+   "sx": 4,
+   "sy": 8
+  },
+  {
+   "init": 2,
+   "name": "$io_out_bus[3]$buf_PAD",
+   "pins": [
+    12,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 2,
+   "site_type": "L0",
+   "sx": 6,
+   "sy": 8
+  },
+  {
+   "init": 2,
+   "name": "$io_out_bus[0]$buf_PAD",
+   "pins": [
+    12,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 2,
+   "site_type": "L0",
+   "sx": 7,
+   "sy": 8
+  },
+  {
+   "init": 2,
+   "name": "$auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit2$p",
+   "pins": [
+    12,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 2,
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8
+  },
+  {
+   "init": 2,
+   "name": "$auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit1$p",
+   "pins": [
+    6,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 1,
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8
+  },
+  {
+   "init": 1,
+   "name": "u7b$I1",
+   "pins": [
+    18,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 3,
+   "site_type": "L0",
+   "sx": 3,
+   "sy": 6
+  },
+  {
+   "init": 1,
+   "name": "u7b$I0",
+   "pins": [
+    12,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 2,
+   "site_type": "L0",
+   "sx": 3,
+   "sy": 6
+  },
+  {
+   "init": 1,
+   "name": "u7a$I1",
+   "pins": [
+    6,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 1,
+   "site_type": "L0",
+   "sx": 3,
+   "sy": 6
+  },
+  {
+   "init": 3135,
+   "name": "$auto$ff.cc:337:slice$1129",
+   "pins": [
+    -1,
+    1,
+    2,
+    3,
+    -1,
+    -1
+   ],
+   "slice": 0,
+   "site_type": "L0",
+   "sx": 7,
+   "sy": 8
+  },
+  {
+   "init": 1,
+   "name": "u7a$I0",
+   "pins": [
+    0,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 0,
+   "site_type": "L0",
+   "sx": 3,
+   "sy": 6
+  },
+  {
+   "init": 2,
+   "name": "$auto$alumacc.cc:578:replace_alu$1121.genblk1.slice[0].genblk1.carry4$c1$bit3$p",
+   "pins": [
+    18,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 3,
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8
+  },
+  {
+   "init": 1,
+   "name": "$abc$20091$lut$not$aiger20090$10",
+   "pins": [
+    0,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 0,
+   "site_type": "L0",
+   "sx": 5,
+   "sy": 8
+  },
+  {
+   "init": 7,
+   "name": "$abc$20091$lut$aiger$o28",
+   "pins": [
+    18,
+    19,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 3,
+   "site_type": "L0",
+   "sx": 11,
+   "sy": 0
+  },
+  {
+   "init": 6,
+   "name": "$abc$20091$lut$aiger$o25",
+   "pins": [
+    12,
+    13,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "slice": 2,
+   "site_type": "L0",
+   "sx": 10,
+   "sy": 8
+  }
+ ],
+ "muxfs": [
+  {
+   "name": "u8",
+   "sel_pin": 17,
+   "slice": 1,
+   "xmux": 1,
+   "site_type": "L0",
+   "sx": 3,
+   "sy": 6,
+   "sel_inverted": 0
+  },
+  {
+   "name": "u7b",
+   "sel_pin": 11,
+   "slice": 2,
+   "xmux": 0,
+   "site_type": "L0",
+   "sx": 3,
+   "sy": 6,
+   "sel_inverted": 0
+  },
+  {
+   "name": "u7a",
+   "sel_pin": 11,
+   "slice": 0,
+   "xmux": 0,
+   "site_type": "L0",
+   "sx": 3,
+   "sy": 6,
+   "sel_inverted": 0
+  }
+ ],
+ "rams": [],
+ "slice_muxes": [
+  {
+   "sx": 5,
+   "sy": 8,
+   "site_type": "L0",
+   "slice": 3,
+   "oaq_sel": 2,
+   "aq1_sel": 8
+  },
+  {
+   "sx": 5,
+   "sy": 8,
+   "site_type": "L0",
+   "slice": 2,
+   "oaq_sel": 2,
+   "aq1_sel": 16
+  },
+  {
+   "sx": 5,
+   "sy": 8,
+   "site_type": "L0",
+   "slice": 1,
+   "oaq_sel": 2,
+   "aq1_sel": 16
+  },
+  {
+   "sx": 5,
+   "sy": 8,
+   "site_type": "L0",
+   "slice": 0,
+   "oaq_sel": 2,
+   "aq1_sel": 16
+  },
+  {
+   "sx": 3,
+   "sy": 6,
+   "site_type": "L0",
+   "slice": 1,
+   "oaq_sel": 2,
+   "amx_sel": 1
+  }
+ ]
+}

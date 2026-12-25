@@ -14,12 +14,26 @@ TOOLS=$REPO/tools
 # The Python the tools run with: flow.sh sets FORGEFPGA_PYTHON on the host (the oss-cad-suite's own), the
 # container has python3.
 PYTHON=${FORGEFPGA_PYTHON:-python3}
+# Which tools implementation: tools/*.py with that Python, or the Rust binary forgefpga-tools (rust/).
+# FORGEFPGA_TOOLS=python|rust|auto (default: rust when build/native/bin/forgefpga-tools runs, else python).
+. "$REPO/lib.sh"
+pick_tools
+# tool <name> <args>...: name is the Python tool's file name without .py (the subcommand has - for _)
+tool() {
+    local name=$1
+    shift
+    if [[ $FORGEFPGA_TOOLS == rust ]]; then
+        "$FORGEFPGA_TOOLS_BIN" "${name//_/-}" "$@"
+    else
+        "$PYTHON" "$TOOLS/$name.py" "$@"
+    fi
+}
 CHIPDB=$REPO/db/slg47910/graph.json
 
 export FORGEFPGA=$REPO/db
 
 if [[ -f vhdl_sources.txt ]]; then
-    "$PYTHON" "$TOOLS/vhdl_synth.py" --top "$TOP" --out vhdl_synth.v --list vhdl_sources.txt
+    tool vhdl_synth --top "$TOP" --out vhdl_synth.v --list vhdl_sources.txt
 fi
 yosys -q -l yosys.log -s synth.ys
 
@@ -38,22 +52,27 @@ esac
 for seed in 1 2 3; do
 
     : > tools.log
-    "$PYTHON" "$TOOLS/run_timeout.py" "${NEXTPNR_TIMEOUT:-200}" nextpnr-forgefpga --device slg47910 -o pins="$PINS" \
+    tool run_timeout "${NEXTPNR_TIMEOUT:-200}" nextpnr-forgefpga --device slg47910 -o pins="$PINS" \
         -o placement=placement_raw.json -o routing=routing_raw.json --json netlist.json \
         -o speed="$speed" --freq "${FREQ:-50}" --timing-allow-fail --seed $seed > nextpnr.log 2>&1 &&
-        "$PYTHON" "$TOOLS/hb_emit.py" "$CHIPDB" placement_raw.json routing_raw.json placement.json routing.json 2> tools.log &&
-        "$PYTHON" "$TOOLS/route_bits.py" routing.json -o route.bin --lut-inputs lut_inputs.json 2>> tools.log && break
+        tool hb_emit "$CHIPDB" placement_raw.json routing_raw.json placement.json routing.json 2> tools.log &&
+        tool route_bits routing.json -o route.bin --lut-inputs lut_inputs.json 2>> tools.log && break
     [[ $seed == 3 ]] && { tail -30 nextpnr.log; cat tools.log; exit 1; }
 done
 
-"$PYTHON" "$TOOLS/emit_sdc.py" placement.json -o placed.sdc --lut-inputs lut_inputs.json
-"$PYTHON" "$TOOLS/pack.py" placed.sdc -o bitstream.bin --route-template route.bin --mcu bitstream_mcu.bin > pack.log
-"$PYTHON" "$TOOLS/mcu_image.py" bitstream_mcu.bin bitstream_spi.bin
+tool emit_sdc placement.json -o placed.sdc --lut-inputs lut_inputs.json
+tool pack placed.sdc -o bitstream.bin --route-template route.bin --mcu bitstream_mcu.bin > pack.log
+tool mcu_image bitstream_mcu.bin bitstream_spi.bin
 
 grep -E 'Unmapped|Coverage' pack.log || true
 
 # Each clock's Fmax after routing: at the corner placed and routed for, with its target, and at the
 # other corners, on the same routes.
+fmax_summary() {
+if [[ $FORGEFPGA_TOOLS == rust ]]; then
+    "$FORGEFPGA_TOOLS_BIN" fmax-summary nextpnr.log
+    return
+fi
 "$PYTHON" - nextpnr.log <<'PY'
 import re, sys
 log = open(sys.argv[1]).read()
@@ -68,3 +87,5 @@ for corner, clock, mhz in re.findall(r"at corner (\S+): Max frequency for clock 
 for clock, text in fmax.items():
     print(f"  Fmax {clock}: {text}")
 PY
+}
+fmax_summary

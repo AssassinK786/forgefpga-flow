@@ -1,0 +1,1 @@
+  Fmax clk: 92.6 MHz worst case (PASS at 50 MHz), 179.7 MHz typical

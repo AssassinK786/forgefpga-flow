@@ -47,4 +47,7 @@ done
 } 2>/dev/null |
 	git hash-object --stdin 2>/dev/null | cut -c1-12 >"$PREFIX/source.rev"
 
+# Optional: the Rust port of the flow's tools (BUILD_TOOLS=1; needs cargo), which steps.sh then prefers
+[[ -z ${BUILD_TOOLS:-} ]] || PREFIX=$PREFIX "$REPO/install-tools.sh"
+
 echo "Done. Build with: ENGINE=native ./flow.sh <top> <pins.pcf> <out dir> <source.v>..."

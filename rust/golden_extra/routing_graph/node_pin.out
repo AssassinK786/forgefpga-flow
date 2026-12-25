@@ -1,0 +1,10 @@
+Node 40960: Site pin node
+  Grid: (3, 2)
+  Site: (0, 0) L0
+  Pin: 0
+  Out-edges (0):
+  In-edges (4):
+    <- 2645 (cost=0) [routing (2,2) D0B2N0]
+    <- 2687 (cost=0) [routing (2,3) D0B3N0]
+    <- 3921 (cost=0) [routing (3,2) D0B0N0]
+    <- 3963 (cost=0) [routing (3,3) D0B1N0]

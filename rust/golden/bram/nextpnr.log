@@ -1,0 +1,137 @@
+Info: Using uarch 'slg47910' for device 'slg47910'
+
+Info: slg47910: mem.0.0 is BRAM slice 0
+Info: slg47910: 2 carry chains
+Info: slg47910: 0 flip-flops hold a constant D in a LUT of their own
+Info: slg47910: 37 slices of logic in 135 sites: at most 2 slices a site
+Info: Checksum: 0xc001a002
+
+Info: Device utilisation:
+Info: 	             SLG_LUT:      55/    560     9%
+Info: 	              SLG_FF:       9/   1120     0%
+Info: 	             SLG_IOB:      22/    184    11%
+Info: 	           SLG_CLKIN:       1/      7    14%
+Info: 	           SLG_CARRY:      18/    560     3%
+Info: 	           SLG_MUXF7:       0/    280     0%
+Info: 	           SLG_MUXF8:       0/    140     0%
+Info: 	            SLG_LUTL:       0/    560     0%
+Info: 	             SLG_RAM:       0/     40     0%
+
+Info: Placed 23 cells based on constraints.
+Info: Creating initial analytic placement for 37 cells, random placement wirelen = 1628.
+Info:     at initial placer iter 0, wirelen = 404
+Info:     at initial placer iter 1, wirelen = 404
+Info:     at initial placer iter 2, wirelen = 404
+Info:     at initial placer iter 3, wirelen = 404
+Info: Running main analytical placer, max placement attempts per cell = 10000.
+Info:     at iteration #1, type ALL: wirelen solved = 404, spread = 741, legal = 790; time = 0.00s
+Info:     at iteration #2, type ALL: wirelen solved = 402, spread = 748, legal = 780; time = 0.00s
+Info:     at iteration #3, type ALL: wirelen solved = 405, spread = 738, legal = 774; time = 0.00s
+Info:     at iteration #4, type ALL: wirelen solved = 405, spread = 722, legal = 794; time = 0.00s
+Info:     at iteration #5, type ALL: wirelen solved = 412, spread = 722, legal = 788; time = 0.00s
+Info:     at iteration #6, type ALL: wirelen solved = 414, spread = 724, legal = 806; time = 0.00s
+Info:     at iteration #7, type ALL: wirelen solved = 416, spread = 726, legal = 804; time = 0.00s
+Info:     at iteration #8, type ALL: wirelen solved = 418, spread = 590, legal = 808; time = 0.00s
+Info: HeAP Placer Time: 0.02s
+Info:   of which solving equations: 0.01s
+Info:   of which spreading cells: 0.00s
+Info:   of which strict legalisation: 0.01s
+
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 9, wirelen = 774
+Info:   at iteration #3: temp = 0.000000, timing cost = 11, wirelen = 758 
+Info: SA placement time 0.01s
+
+Info: Max frequency for clock 'clk': 71.97 MHz (PASS at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [  6105,   6592) |** 
+Info: [  6592,   7079) |*** 
+Info: [  7079,   7566) |* 
+Info: [  7566,   8053) |** 
+Info: [  8053,   8540) |* 
+Info: [  8540,   9027) |* 
+Info: [  9027,   9514) |** 
+Info: [  9514,  10001) |***** 
+Info: [ 10001,  10488) |*** 
+Info: [ 10488,  10975) |***** 
+Info: [ 10975,  11462) |* 
+Info: [ 11462,  11949) | 
+Info: [ 11949,  12436) | 
+Info: [ 12436,  12923) | 
+Info: [ 12923,  13410) | 
+Info: [ 13410,  13897) |* 
+Info: [ 13897,  14384) |*** 
+Info: [ 14384,  14871) |*** 
+Info: [ 14871,  15358) |* 
+Info: [ 15358,  15845) |* 
+Info: Checksum: 0x03dd1ab6
+Info: Running router2...
+Info: Setting up routing resources...
+Info: Running main router loop...
+Info:     iter=1 wires=834 overused=22 overuse=24 archfail=NA
+Info:     iter=2 wires=834 overused=5 overuse=6 archfail=NA
+Info:     iter=3 wires=836 overused=3 overuse=4 archfail=NA
+Info:     iter=4 wires=842 overused=1 overuse=1 archfail=NA
+Info:     iter=5 wires=845 overused=0 overuse=0 archfail=0
+Info: Checksum: 0x4d2e4ed5
+Info: Router2 time 0.18s
+
+Info: Critical path report for clock 'clk' (posedge -> posedge):
+Info:       type curr  total name
+Info:   clk-to-q  0.80  0.80 Source $auto$ff.cc:337:slice$1139.Q
+Info:    routing  2.78  3.58 Net a[0] (29,2) -> (27,2)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1115.genblk1.slice[0].genblk1.carry4$c2$bit0$p.I0
+Info:                          Defined in:
+Info:                               <repo>/tests/bram.v:10.15-10.16
+Info:      logic  1.49  5.07 Source $auto$alumacc.cc:578:replace_alu$1115.genblk1.slice[0].genblk1.carry4$c2$bit0$p.O
+Info:    routing  0.00  5.07 Net $auto$alumacc.cc:578:replace_alu$1115.genblk1.slice[0].genblk1.carry4$c2$bit0$p (27,2) -> (27,2)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1115.genblk1.slice[0].genblk1.carry4$c2$bit0.P
+Info:      logic  0.93  6.01 Source $auto$alumacc.cc:578:replace_alu$1115.genblk1.slice[0].genblk1.carry4$c2$bit0.CO
+Info:    routing  0.00  6.01 Net $abc$20179$auto$rtlil_bufnorm.cc:318:bufNormalize$1265[0] (27,2) -> (27,2)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1115.genblk1.slice[0].genblk1.carry4$c2$bit1.CI
+Info:      logic  0.16  6.16 Source $auto$alumacc.cc:578:replace_alu$1115.genblk1.slice[0].genblk1.carry4$c2$bit1.CO
+Info:    routing  0.00  6.16 Net $abc$20179$auto$rtlil_bufnorm.cc:318:bufNormalize$1265[1] (27,2) -> (27,2)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1115.genblk1.slice[0].genblk1.carry4$c2$bit2.CI
+Info:      logic  0.93  7.09 Source $auto$alumacc.cc:578:replace_alu$1115.genblk1.slice[0].genblk1.carry4$c2$bit2.O
+Info:    routing  2.59  9.68 Net $abc$20179$aiger$o10 (27,2) -> (23,8)
+Info:                          Sink $ctl_5_31$buf_OE.I0
+Info:      logic  2.11  11.79 Source $ctl_5_31$buf_OE.O
+Info:    routing  2.09  13.88 Net $ctl_5_31$buf_OE_o (23,8) -> (31,5)
+Info:                          Sink $ctl_5_31.OE
+Info:      setup  1.60  15.48 Source $ctl_5_31.OE
+Info: 8.02 ns logic, 7.47 ns routing
+
+Info: Max frequency for clock 'clk': 64.60 MHz (PASS at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [  4519,   4971) |** 
+Info: [  4971,   5423) |** 
+Info: [  5423,   5875) |*** 
+Info: [  5875,   6327) |** 
+Info: [  6327,   6779) |* 
+Info: [  6779,   7231) | 
+Info: [  7231,   7683) |* 
+Info: [  7683,   8135) |* 
+Info: [  8135,   8587) |* 
+Info: [  8587,   9039) |*** 
+Info: [  9039,   9491) |*** 
+Info: [  9491,   9943) |**** 
+Info: [  9943,  10395) |* 
+Info: [ 10395,  10847) |** 
+Info: [ 10847,  11299) | 
+Info: [ 11299,  11751) |** 
+Info: [ 11751,  12203) |*** 
+Info: [ 12203,  12655) |*** 
+Info: [ 12655,  13107) | 
+Info: [ 13107,  13559) |* 
+Info: slg47910: placed and routed at corner ss0p99v85c_RCworst
+Info: slg47910: at corner tt1p1v25c_Typical: Max frequency for clock 'clk': 107.61 MHz
+
+Info: Program finished normally.

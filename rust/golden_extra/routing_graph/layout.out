@@ -1,0 +1,236 @@
+Chip floorplan (32x32 routing grid):
+  C=CLB, M=Memory CLB, I=IOB, .=routing only
+
+     0 1 2 3 4 5 6 7 8 910111213141516171819202122232425262728293031
+ 0   I I I I I I I I I I I I I I I I I I I I I I I I I I I I I I I I
+ 1   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+ 2   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+ 3   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+ 4   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+ 5   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+ 6   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+ 7   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+ 8   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+ 9   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+10   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+11   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+12   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+13   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+14   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+15   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+16   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+17   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+18   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+19   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+20   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+21   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+22   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+23   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+24   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+25   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+26   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+27   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+28   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+29   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+30   I I C C C C M M M M C C C C C C C C C C C C M M M M C C C C I I
+31   I I I I I I I I I I I I I I I I I I I I I I I I I I I I I I I I
+
+CLB (L0) placement mapping:
+  Placer (X,Y) to Grid (gx,gy)
+  CLB( 0,0): grid ( 3, 2)
+  CLB( 1,0): grid ( 5, 2)
+  CLB( 2,0): grid ( 7, 2)
+  CLB( 3,0): grid ( 9, 2)
+  CLB( 4,0): grid (11, 2)
+  CLB( 5,0): grid (13, 2)
+  CLB( 6,0): grid (15, 2)
+  CLB( 7,0): grid (17, 2)
+  CLB( 8,0): grid (19, 2)
+  CLB( 9,0): grid (21, 2)
+  CLB(10,0): grid (23, 2)
+  CLB(11,0): grid (25, 2)
+  CLB(12,0): grid (27, 2)
+  CLB(13,0): grid (29, 2)
+
+  CLB( 0,1): grid ( 3, 4)
+  CLB( 1,1): grid ( 5, 4)
+  CLB( 2,1): grid ( 7, 4)
+  CLB( 3,1): grid ( 9, 4)
+  CLB( 4,1): grid (11, 4)
+  CLB( 5,1): grid (13, 4)
+  CLB( 6,1): grid (15, 4)
+  CLB( 7,1): grid (17, 4)
+  CLB( 8,1): grid (19, 4)
+  CLB( 9,1): grid (21, 4)
+  CLB(10,1): grid (23, 4)
+  CLB(11,1): grid (25, 4)
+  CLB(12,1): grid (27, 4)
+  CLB(13,1): grid (29, 4)
+
+  CLB( 0,2): grid ( 3, 8)
+  CLB( 1,2): grid ( 5, 8)
+  CLB( 2,2): grid ( 7, 8)
+  CLB( 3,2): grid ( 9, 8)
+  CLB( 4,2): grid (11, 8)
+  CLB( 5,2): grid (13, 8)
+  CLB( 6,2): grid (15, 8)
+  CLB( 7,2): grid (17, 8)
+  CLB( 8,2): grid (19, 8)
+  CLB( 9,2): grid (21, 8)
+  CLB(10,2): grid (23, 8)
+  CLB(11,2): grid (25, 8)
+  CLB(12,2): grid (27, 8)
+  CLB(13,2): grid (29, 8)
+
+  CLB( 0,3): grid ( 3,10)
+  CLB( 1,3): grid ( 5,10)
+  CLB( 2,3): grid ( 7,10)
+  CLB( 3,3): grid ( 9,10)
+  CLB( 4,3): grid (11,10)
+  CLB( 5,3): grid (13,10)
+  CLB( 6,3): grid (15,10)
+  CLB( 7,3): grid (17,10)
+  CLB( 8,3): grid (19,10)
+  CLB( 9,3): grid (21,10)
+  CLB(10,3): grid (23,10)
+  CLB(11,3): grid (25,10)
+  CLB(12,3): grid (27,10)
+  CLB(13,3): grid (29,10)
+
+  CLB( 0,4): grid ( 3,14)
+  CLB( 1,4): grid ( 5,14)
+  CLB( 2,4): grid ( 7,14)
+  CLB( 3,4): grid ( 9,14)
+  CLB( 4,4): grid (11,14)
+  CLB( 5,4): grid (13,14)
+  CLB( 6,4): grid (15,14)
+  CLB( 7,4): grid (17,14)
+  CLB( 8,4): grid (19,14)
+  CLB( 9,4): grid (21,14)
+  CLB(10,4): grid (23,14)
+  CLB(11,4): grid (25,14)
+  CLB(12,4): grid (27,14)
+  CLB(13,4): grid (29,14)
+
+  CLB( 0,5): grid ( 3,16)
+  CLB( 1,5): grid ( 5,16)
+  CLB( 2,5): grid ( 7,16)
+  CLB( 3,5): grid ( 9,16)
+  CLB( 4,5): grid (11,16)
+  CLB( 5,5): grid (13,16)
+  CLB( 6,5): grid (15,16)
+  CLB( 7,5): grid (17,16)
+  CLB( 8,5): grid (19,16)
+  CLB( 9,5): grid (21,16)
+  CLB(10,5): grid (23,16)
+  CLB(11,5): grid (25,16)
+  CLB(12,5): grid (27,16)
+  CLB(13,5): grid (29,16)
+
+  CLB( 0,6): grid ( 3,20)
+  CLB( 1,6): grid ( 5,20)
+  CLB( 2,6): grid ( 7,20)
+  CLB( 3,6): grid ( 9,20)
+  CLB( 4,6): grid (11,20)
+  CLB( 5,6): grid (13,20)
+  CLB( 6,6): grid (15,20)
+  CLB( 7,6): grid (17,20)
+  CLB( 8,6): grid (19,20)
+  CLB( 9,6): grid (21,20)
+  CLB(10,6): grid (23,20)
+  CLB(11,6): grid (25,20)
+  CLB(12,6): grid (27,20)
+  CLB(13,6): grid (29,20)
+
+  CLB( 0,7): grid ( 3,22)
+  CLB( 1,7): grid ( 5,22)
+  CLB( 2,7): grid ( 7,22)
+  CLB( 3,7): grid ( 9,22)
+  CLB( 4,7): grid (11,22)
+  CLB( 5,7): grid (13,22)
+  CLB( 6,7): grid (15,22)
+  CLB( 7,7): grid (17,22)
+  CLB( 8,7): grid (19,22)
+  CLB( 9,7): grid (21,22)
+  CLB(10,7): grid (23,22)
+  CLB(11,7): grid (25,22)
+  CLB(12,7): grid (27,22)
+  CLB(13,7): grid (29,22)
+
+  CLB( 0,8): grid ( 3,26)
+  CLB( 1,8): grid ( 5,26)
+  CLB( 2,8): grid ( 7,26)
+  CLB( 3,8): grid ( 9,26)
+  CLB( 4,8): grid (11,26)
+  CLB( 5,8): grid (13,26)
+  CLB( 6,8): grid (15,26)
+  CLB( 7,8): grid (17,26)
+  CLB( 8,8): grid (19,26)
+  CLB( 9,8): grid (21,26)
+  CLB(10,8): grid (23,26)
+  CLB(11,8): grid (25,26)
+  CLB(12,8): grid (27,26)
+  CLB(13,8): grid (29,26)
+
+  CLB( 0,9): grid ( 3,28)
+  CLB( 1,9): grid ( 5,28)
+  CLB( 2,9): grid ( 7,28)
+  CLB( 3,9): grid ( 9,28)
+  CLB( 4,9): grid (11,28)
+  CLB( 5,9): grid (13,28)
+  CLB( 6,9): grid (15,28)
+  CLB( 7,9): grid (17,28)
+  CLB( 8,9): grid (19,28)
+  CLB( 9,9): grid (21,28)
+  CLB(10,9): grid (23,28)
+  CLB(11,9): grid (25,28)
+  CLB(12,9): grid (27,28)
+  CLB(13,9): grid (29,28)
+
+SM hierarchy (routing node types):
+  U/D = Up/Down direction
+  Level 0-1: local (within CLB pair)
+  Level 3-5: mid-range
+  Level 13: long-range (chip-spanning)
+
+SM connectivity at grid (16,16):
+  D0B0N0    :  4 out (reach  0),  5 in (reach  4)
+  D0B1N0    :  4 out (reach  0),  5 in (reach  4)
+  D0B2N0    :  4 out (reach  0),  5 in (reach  4)
+  D0B3N0    :  4 out (reach  0),  5 in (reach  4)
+  D1B0N0    :  4 out (reach  0), 17 in (reach 16)
+  D1B0N1    :  4 out (reach  0), 17 in (reach 16)
+  D1B1N0    :  4 out (reach  2), 17 in (reach 16)
+  D1B2N0    :  4 out (reach  2), 17 in (reach 16)
+  D1B3N0    :  4 out (reach  4), 17 in (reach 16)
+  D3B1N0    :  5 out (reach  4), 14 in (reach 16)
+  D3B4N0    :  5 out (reach  4), 14 in (reach 16)
+  D4B2N0    :  7 out (reach  4), 12 in (reach 16)
+  D4B5N0    :  7 out (reach  4), 12 in (reach 16)
+  D5B0N0    :  9 out (reach  0),  4 in (reach 16)
+  D5B0N1    :  9 out (reach  0),  4 in (reach 16)
+  D5B1N0    :  9 out (reach  8),  6 in (reach 16)
+  D5B2N0    :  9 out (reach  8),  6 in (reach 16)
+  D5B3N0    :  9 out (reach 16),  6 in (reach 16)
+  U0B0N0    :  4 out (reach  0),  2 in (reach  0)
+  U0B1N0    :  4 out (reach  1),  2 in (reach  0)
+  U0B2N0    :  4 out (reach  1),  2 in (reach  0)
+  U0B3N0    :  4 out (reach  2),  2 in (reach  0)
+  U13B1N0   : 11 out (reach 16),  4 in (reach 16)
+  U13B1N1   : 11 out (reach 15),  4 in (reach 16)
+  U13B2N0   : 11 out (reach 16),  4 in (reach 16)
+  U13B2N1   : 11 out (reach 15),  4 in (reach 16)
+  U13B4N0   :  0 out (reach  0),  6 in (reach 16)
+  U13B4N1   :  0 out (reach  0),  6 in (reach 16)
+  U13B5N0   :  0 out (reach  0),  6 in (reach 16)
+  U13B5N1   :  0 out (reach  0),  6 in (reach 16)
+  U1B0N0    : 15 out (reach  0),  4 in (reach  2)
+  U1B1N0    : 15 out (reach  2),  4 in (reach  2)
+  U1B2N0    : 15 out (reach  2),  4 in (reach  2)
+  U1B3N0    : 15 out (reach  4),  4 in (reach  2)
+  U3B1N0    : 12 out (reach  4),  4 in (reach  4)
+  U3B4N0    : 12 out (reach  4),  4 in (reach  4)
+  U4B2N0    : 10 out (reach  4),  6 in (reach  4)
+  U4B5N0    : 10 out (reach  4),  6 in (reach  4)
+  U5B0N0    : 11 out (reach  0),  8 in (reach  4)
+  U5B0N1    : 11 out (reach  0),  8 in (reach  4)

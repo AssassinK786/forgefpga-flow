@@ -1,0 +1,26 @@
+Template: <repo>/db/slg47910/template.bin (45056 bytes, 11264 words)
+Database: 14 per-instance mappings, 2574 row-type formulas from <repo>/db/slg47910
+Route template: route.bin (45056 bytes)
+SDC: placed.sdc (11399 signals)
+
+Packing results:
+  Total SDC signals:    11399
+  Packed (per-inst DB): 14
+  Packed (row formula): 3435
+  Packed (CLB mux):     1727
+  Packed (BC formula):  2453
+  Packed (CLK mux):     41
+  Packed (direct raw):  492
+  Packed (edge mux):    144
+  Packed (RBB CLK_SEL): 23
+  Packed (WE_SEL):      45
+  Packed (slice mux):   1242
+  Packed (LUT_IPT):     75
+  Skipped (default):    0
+  Skipped complements:  1708
+  Unmapped:             0
+  Route words copied:   1362
+  Coverage:             9691/9691 (100.0%)
+
+Output: bitstream.bin (45056 bytes)
+MCU format: bitstream_mcu.bin (50476 bytes)

@@ -1,0 +1,150 @@
+Info: Using uarch 'slg47910' for device 'slg47910'
+
+Info: slg47910: 1 carry chains
+Info: slg47910: 0 flip-flops hold a constant D in a LUT of their own
+Info: slg47910: 7 slices of logic in 138 sites: at most 2 slices a site
+Info: Checksum: 0x6b34f81f
+
+Info: Device utilisation:
+Info: 	             SLG_LUT:      15/    560     2%
+Info: 	              SLG_FF:       8/   1120     0%
+Info: 	             SLG_IOB:       5/    184     2%
+Info: 	           SLG_CLKIN:       1/      7    14%
+Info: 	           SLG_CARRY:       8/    560     1%
+Info: 	           SLG_MUXF7:       0/    280     0%
+Info: 	           SLG_MUXF8:       0/    140     0%
+Info: 	            SLG_LUTL:       0/    560     0%
+Info: 	             SLG_RAM:       0/     40     0%
+
+Info: Placed 6 cells based on constraints.
+Info: Creating initial analytic placement for 6 cells, random placement wirelen = 256.
+Info:     at initial placer iter 0, wirelen = 12
+Info:     at initial placer iter 1, wirelen = 13
+Info:     at initial placer iter 2, wirelen = 16
+Info:     at initial placer iter 3, wirelen = 13
+Info: Running main analytical placer, max placement attempts per cell = 10000.
+Info:     at iteration #1, type ALL: wirelen solved = 16, spread = 25, legal = 74; time = 0.00s
+Info:     at iteration #2, type ALL: wirelen solved = 20, spread = 31, legal = 52; time = 0.00s
+Info:     at iteration #3, type ALL: wirelen solved = 20, spread = 31, legal = 56; time = 0.00s
+Info:     at iteration #4, type ALL: wirelen solved = 19, spread = 30, legal = 52; time = 0.00s
+Info:     at iteration #5, type ALL: wirelen solved = 20, spread = 31, legal = 58; time = 0.00s
+Info:     at iteration #6, type ALL: wirelen solved = 25, spread = 32, legal = 46; time = 0.00s
+Info:     at iteration #7, type ALL: wirelen solved = 27, spread = 33, legal = 52; time = 0.00s
+Info:     at iteration #8, type ALL: wirelen solved = 24, spread = 39, legal = 58; time = 0.00s
+Info:     at iteration #9, type ALL: wirelen solved = 27, spread = 33, legal = 54; time = 0.00s
+Info:     at iteration #10, type ALL: wirelen solved = 26, spread = 33, legal = 50; time = 0.00s
+Info:     at iteration #11, type ALL: wirelen solved = 30, spread = 30, legal = 48; time = 0.00s
+Info: HeAP Placer Time: 0.01s
+Info:   of which solving equations: 0.00s
+Info:   of which spreading cells: 0.00s
+Info:   of which strict legalisation: 0.00s
+
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 0, wirelen = 46
+Info:   at iteration #2: temp = 0.000000, timing cost = 0, wirelen = 44 
+Info: SA placement time 0.00s
+
+Info: Max frequency for clock 'clk': 150.38 MHz (PASS at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [ 13350,  13444) |* 
+Info: [ 13444,  13538) |* 
+Info: [ 13538,  13632) | 
+Info: [ 13632,  13726) |* 
+Info: [ 13726,  13820) |* 
+Info: [ 13820,  13914) | 
+Info: [ 13914,  14008) |* 
+Info: [ 14008,  14102) | 
+Info: [ 14102,  14196) |* 
+Info: [ 14196,  14290) |* 
+Info: [ 14290,  14384) | 
+Info: [ 14384,  14478) | 
+Info: [ 14478,  14572) | 
+Info: [ 14572,  14666) | 
+Info: [ 14666,  14760) | 
+Info: [ 14760,  14854) | 
+Info: [ 14854,  14948) | 
+Info: [ 14948,  15042) | 
+Info: [ 15042,  15136) | 
+Info: [ 15136,  15230) |* 
+Info: Checksum: 0x0ae1ce66
+Info: Running router2...
+Info: Setting up routing resources...
+Info: Running main router loop...
+Info:     iter=1 wires=171 overused=1 overuse=1 archfail=NA
+Info:     iter=2 wires=171 overused=0 overuse=0 archfail=0
+Info: Checksum: 0x8dbfb6fa
+Info: Router2 time 0.01s
+
+Info: Critical path report for clock 'clk' (posedge -> posedge):
+Info:       type curr  total name
+Info:   clk-to-q  0.80  0.80 Source $auto$ff.cc:337:slice$1115.Q
+Info:    routing  2.28  3.08 Net u_cnt.n9_q[0] (25,26) -> (25,26)
+Info:                          Sink $abc$20139$lut$not$aiger20138$23.I0
+Info:                          Defined in:
+Info:                               vhdl_synth.v:6.13-6.17
+Info:      logic  2.11  5.20 Source $abc$20139$lut$not$aiger20138$23.O
+Info:    routing  0.00  5.20 Net $abc$20139$aiger$o9 (25,26) -> (25,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit0.P
+Info:      logic  0.93  6.13 Source $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit0.CO
+Info:    routing  0.00  6.13 Net $abc$20139$auto$rtlil_bufnorm.cc:318:bufNormalize$1233[0] (25,26) -> (25,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit1.CI
+Info:      logic  0.16  6.28 Source $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit1.CO
+Info:    routing  0.00  6.28 Net $abc$20139$auto$rtlil_bufnorm.cc:318:bufNormalize$1233[1] (25,26) -> (25,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit2.CI
+Info:      logic  0.16  6.44 Source $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit2.CO
+Info:    routing  0.00  6.44 Net $abc$20139$auto$rtlil_bufnorm.cc:318:bufNormalize$1233[2] (25,26) -> (25,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit3.CI
+Info:      logic  0.16  6.59 Source $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit3.CO
+Info:    routing  0.00  6.59 Net $abc$20139$aiger$o8 (25,26) -> (25,28)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit4.CI
+Info:      logic  0.16  6.75 Source $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit4.CO
+Info:    routing  0.00  6.75 Net $abc$20139$auto$rtlil_bufnorm.cc:318:bufNormalize$1235[0] (25,28) -> (25,28)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit5.CI
+Info:      logic  0.16  6.91 Source $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit5.CO
+Info:    routing  0.00  6.91 Net $abc$20139$auto$rtlil_bufnorm.cc:318:bufNormalize$1235[1] (25,28) -> (25,28)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit6.CI
+Info:      logic  0.16  7.06 Source $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit6.CO
+Info:    routing  0.00  7.06 Net $abc$20139$auto$rtlil_bufnorm.cc:318:bufNormalize$1235[2] (25,28) -> (25,28)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit7.CI
+Info:      logic  0.93  7.99 Source $auto$alumacc.cc:578:replace_alu$1105.genblk1.slice[0].genblk1.carry4$c1$bit7.O
+Info:    routing  0.00  7.99 Net u_cnt.n6_o[7] (25,28) -> (25,28)
+Info:                          Sink $auto$ff.cc:337:slice$1122.D
+Info:                          Defined in:
+Info:                               vhdl_synth.v:5.14-5.18
+Info:      setup  0.95  8.93 Source $auto$ff.cc:337:slice$1122.D
+Info: 6.65 ns logic, 2.28 ns routing
+
+Info: Max frequency for clock 'clk': 111.93 MHz (PASS at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [ 11066,  11160) |* 
+Info: [ 11160,  11254) |* 
+Info: [ 11254,  11348) | 
+Info: [ 11348,  11442) |* 
+Info: [ 11442,  11536) |* 
+Info: [ 11536,  11630) | 
+Info: [ 11630,  11724) |* 
+Info: [ 11724,  11818) | 
+Info: [ 11818,  11912) |* 
+Info: [ 11912,  12006) |* 
+Info: [ 12006,  12100) | 
+Info: [ 12100,  12194) | 
+Info: [ 12194,  12288) | 
+Info: [ 12288,  12382) | 
+Info: [ 12382,  12476) | 
+Info: [ 12476,  12570) | 
+Info: [ 12570,  12664) | 
+Info: [ 12664,  12758) | 
+Info: [ 12758,  12852) | 
+Info: [ 12852,  12946) |* 
+Info: slg47910: placed and routed at corner ss0p99v85c_RCworst
+Info: slg47910: at corner tt1p1v25c_Typical: Max frequency for clock 'clk': 210.88 MHz
+
+Info: Program finished normally.

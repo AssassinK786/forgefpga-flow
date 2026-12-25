@@ -1,0 +1,138 @@
+Info: Using uarch 'slg47910' for device 'slg47910'
+
+Info: slg47910: mem.0.0 is BRAM slice 0
+Info: slg47910: 1 falling-edge cell(s) on clk (W0) mapped to domain 1 (CLK_9_INV=1)
+Info: slg47910: packed 1 output and 1 input IOB flip-flop(s)
+Info: slg47910: 1 carry chains
+Info: slg47910: 0 flip-flops hold a constant D in a LUT of their own
+Info: slg47910: 2 pairs of LUTs share a slice
+Info: slg47910: 56 slices of logic in 137 sites: at most 2 slices a site
+Info: slg47910: 1 cell(s) on $clk_inv_clk timed on the falling edge of clk
+Info: Checksum: 0x8240d483
+
+Info: Device utilisation:
+Info: 	             SLG_LUT:      56/    560    10%
+Info: 	              SLG_FF:      31/   1120     2%
+Info: 	             SLG_IOB:      25/    184    13%
+Info: 	           SLG_CLKIN:       2/      7    28%
+Info: 	           SLG_CARRY:       9/    560     1%
+Info: 	           SLG_MUXF7:       0/    280     0%
+Info: 	           SLG_MUXF8:       0/    140     0%
+Info: 	            SLG_LUTL:       2/    560     0%
+Info: 	             SLG_RAM:       0/     40     0%
+
+Info: Placed 27 cells based on constraints.
+Info: Creating initial analytic placement for 64 cells, random placement wirelen = 2269.
+Info:     at initial placer iter 0, wirelen = 543
+Info:     at initial placer iter 1, wirelen = 504
+Info:     at initial placer iter 2, wirelen = 501
+Info:     at initial placer iter 3, wirelen = 495
+Info: Running main analytical placer, max placement attempts per cell = 10000.
+Info:     at iteration #1, type ALL: wirelen solved = 496, spread = 970, legal = 1100; time = 0.01s
+Info:     at iteration #2, type ALL: wirelen solved = 517, spread = 884, legal = 1102; time = 0.01s
+Info:     at iteration #3, type ALL: wirelen solved = 526, spread = 867, legal = 1066; time = 0.01s
+Info:     at iteration #4, type ALL: wirelen solved = 531, spread = 946, legal = 1040; time = 0.00s
+Info:     at iteration #5, type ALL: wirelen solved = 539, spread = 937, legal = 1040; time = 0.00s
+Info:     at iteration #6, type ALL: wirelen solved = 539, spread = 969, legal = 1066; time = 0.01s
+Info:     at iteration #7, type ALL: wirelen solved = 544, spread = 928, legal = 1050; time = 0.00s
+Info:     at iteration #8, type ALL: wirelen solved = 547, spread = 955, legal = 1078; time = 0.01s
+Info:     at iteration #9, type ALL: wirelen solved = 559, spread = 838, legal = 1074; time = 0.01s
+Info: HeAP Placer Time: 0.07s
+Info:   of which solving equations: 0.02s
+Info:   of which spreading cells: 0.00s
+Info:   of which strict legalisation: 0.04s
+
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 38, wirelen = 1040
+Info:   at iteration #5: temp = 0.000000, timing cost = 28, wirelen = 922
+Info:   at iteration #10: temp = 0.000000, timing cost = 23, wirelen = 886
+Info:   at iteration #10: temp = 0.000000, timing cost = 23, wirelen = 888 
+Info: SA placement time 0.04s
+
+Info: Max frequency for clock 'clk': 63.78 MHz (PASS at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [  -739,    211) |* 
+Info: [   211,   1161) | 
+Info: [  1161,   2111) | 
+Info: [  2111,   3061) | 
+Info: [  3061,   4011) | 
+Info: [  4011,   4961) | 
+Info: [  4961,   5911) | 
+Info: [  5911,   6861) | 
+Info: [  6861,   7811) | 
+Info: [  7811,   8761) | 
+Info: [  8761,   9711) | 
+Info: [  9711,  10661) |** 
+Info: [ 10661,  11611) |************** 
+Info: [ 11611,  12561) |********** 
+Info: [ 12561,  13511) |***** 
+Info: [ 13511,  14461) |***** 
+Info: [ 14461,  15411) |** 
+Info: [ 15411,  16361) |*** 
+Info: [ 16361,  17311) |******* 
+Info: [ 17311,  18261) |********** 
+Info: Checksum: 0xdc6af837
+Info: Running router2...
+Info: Setting up routing resources...
+Info: Running main router loop...
+Info:     iter=1 wires=1208 overused=23 overuse=26 archfail=NA
+Info:     iter=2 wires=1213 overused=11 overuse=12 archfail=NA
+Info:     iter=3 wires=1212 overused=7 overuse=7 archfail=NA
+Info:     iter=4 wires=1216 overused=6 overuse=6 archfail=NA
+Info:     iter=5 wires=1217 overused=3 overuse=3 archfail=NA
+Info:     iter=6 wires=1218 overused=2 overuse=2 archfail=NA
+Info:     iter=7 wires=1218 overused=2 overuse=2 archfail=NA
+Info:     iter=8 wires=1218 overused=2 overuse=2 archfail=NA
+Info:     iter=9 wires=1220 overused=1 overuse=1 archfail=NA
+Info:     iter=10 wires=1222 overused=0 overuse=0 archfail=0
+Info: Checksum: 0xfb236ed0
+Info: Router2 time 0.36s
+
+Info: Critical path report for clock 'clk' (posedge -> negedge):
+Info:       type curr  total name
+Info:   clk-to-q  0.80  0.80 Source $auto$ff.cc:337:slice$1251.Q
+Info:    routing  5.06  5.86 Net n37_q[0] (25,4) -> (19,28)
+Info:                          Sink $io_neg_bit$buf_PAD.I0
+Info:                          Defined in:
+Info:                               vhdl_synth.v:14.13-14.18
+Info:      logic  1.49  7.35 Source $io_neg_bit$buf_PAD.O
+Info:    routing  2.76  10.12 Net $io_neg_bit$buf_PAD_o (19,28) -> (6,31)
+Info:                          Sink $io_neg_bit.PAD
+Info:      setup  0.95  11.06 Source $io_neg_bit.PAD
+Info: 3.24 ns logic, 7.82 ns routing
+
+Warning: Max frequency for clock 'clk': 45.20 MHz (FAIL at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [ -1063,    -97) |* 
+Info: [   -97,    869) | 
+Info: [   869,   1835) | 
+Info: [  1835,   2801) | 
+Info: [  2801,   3767) | 
+Info: [  3767,   4733) | 
+Info: [  4733,   5699) | 
+Info: [  5699,   6665) | 
+Info: [  6665,   7631) | 
+Info: [  7631,   8597) | 
+Info: [  8597,   9563) |* 
+Info: [  9563,  10529) |**** 
+Info: [ 10529,  11495) |******************* 
+Info: [ 11495,  12461) |************ 
+Info: [ 12461,  13427) |** 
+Info: [ 13427,  14393) |*** 
+Info: [ 14393,  15359) |******** 
+Info: [ 15359,  16325) |******* 
+Info: [ 16325,  17291) |* 
+Info: [ 17291,  18257) |* 
+Info: slg47910: placed and routed at corner ss0p99v85c_RCworst
+Info: slg47910: at corner tt1p1v25c_Typical: Max frequency for clock 'clk': 82.40 MHz
+1 warning, 0 errors
+
+Info: Program finished normally.

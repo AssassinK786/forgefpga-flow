@@ -1,0 +1,13 @@
+blink ok
+io_tristate ok
+bram ok
+distram ok
+muxf_latch ok
+pll ok
+srl ok
+negedge_clk ok
+slg_pll ok
+iob_ff ok
+ram32m ok
+vhdl_bram ok
+vhdl_mixed ok

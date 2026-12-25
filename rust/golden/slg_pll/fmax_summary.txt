@@ -1,0 +1,2 @@
+  Fmax osc_clk: 112.0 MHz worst case (PASS at 50 MHz), 211.0 MHz typical
+  Fmax pll_clk: 120.4 MHz worst case (FAIL at 125 MHz), 225.2 MHz typical

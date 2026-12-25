@@ -1,0 +1,162 @@
+Info: Using uarch 'slg47910' for device 'slg47910'
+
+Info: slg47910: 1 carry chains
+Info: slg47910: 0 flip-flops hold a constant D in a LUT of their own
+Info: slg47910: 4 slices of logic in 136 sites: at most 2 slices a site
+Info: Checksum: 0x4d52cdc5
+
+Info: Device utilisation:
+Info: 	             SLG_LUT:      20/    560     3%
+Info: 	              SLG_FF:      16/   1120     1%
+Info: 	             SLG_IOB:       3/    184     1%
+Info: 	           SLG_CLKIN:       1/      7    14%
+Info: 	           SLG_CARRY:      16/    560     2%
+Info: 	           SLG_MUXF7:       0/    280     0%
+Info: 	           SLG_MUXF8:       0/    140     0%
+Info: 	            SLG_LUTL:       0/    560     0%
+Info: 	             SLG_RAM:       0/     40     0%
+
+Info: Placed 4 cells based on constraints.
+Info: Creating initial analytic placement for 3 cells, random placement wirelen = 105.
+Info:     at initial placer iter 0, wirelen = 45
+Info:     at initial placer iter 1, wirelen = 45
+Info:     at initial placer iter 2, wirelen = 45
+Info:     at initial placer iter 3, wirelen = 45
+Info: Running main analytical placer, max placement attempts per cell = 10000.
+Info:     at iteration #1, type ALL: wirelen solved = 45, spread = 45, legal = 51; time = 0.00s
+Info: HeAP Placer Time: 0.01s
+Info:   of which solving equations: 0.00s
+Info:   of which spreading cells: 0.00s
+Info:   of which strict legalisation: 0.00s
+
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 1, wirelen = 51
+Info:   at iteration #4: temp = 0.000000, timing cost = 1, wirelen = 47 
+Info: SA placement time 0.00s
+
+Info: Max frequency for clock 'pll_clk': 126.61 MHz (PASS at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [ 12102,  12258) |* 
+Info: [ 12258,  12414) |* 
+Info: [ 12414,  12570) |* 
+Info: [ 12570,  12726) |* 
+Info: [ 12726,  12882) |* 
+Info: [ 12882,  13038) |* 
+Info: [ 13038,  13194) |* 
+Info: [ 13194,  13350) |* 
+Info: [ 13350,  13506) |* 
+Info: [ 13506,  13662) |* 
+Info: [ 13662,  13818) |* 
+Info: [ 13818,  13974) |* 
+Info: [ 13974,  14130) |* 
+Info: [ 14130,  14286) |* 
+Info: [ 14286,  14442) |* 
+Info: [ 14442,  14598) | 
+Info: [ 14598,  14754) | 
+Info: [ 14754,  14910) | 
+Info: [ 14910,  15066) | 
+Info: [ 15066,  15222) |* 
+Info: Checksum: 0x470d9bfd
+Info: Running router2...
+Info: Setting up routing resources...
+Info: Running main router loop...
+Info:     iter=1 wires=221 overused=1 overuse=1 archfail=NA
+Info:     iter=2 wires=221 overused=0 overuse=0 archfail=0
+Info: Checksum: 0xe00ef299
+Info: Router2 time 0.02s
+
+Info: Critical path report for clock 'pll_clk' (posedge -> posedge):
+Info:       type curr  total name
+Info:   clk-to-q  0.80  0.80 Source $auto$ff.cc:337:slice$1107.Q
+Info:    routing  2.88  3.68 Net cnt[0] (9,20) -> (9,20)
+Info:                          Sink $abc$20126$lut$not$aiger20125$4.I0
+Info:                          Defined in:
+Info:                               <repo>/tests/pll.v:25.16-25.19
+Info:      logic  2.11  5.79 Source $abc$20126$lut$not$aiger20125$4.O
+Info:    routing  0.00  5.79 Net $abc$20126$aiger$o63 (9,20) -> (9,20)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit0.P
+Info:      logic  0.93  6.72 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit0.CO
+Info:    routing  0.00  6.72 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1198[0] (9,20) -> (9,20)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit1.CI
+Info:      logic  0.16  6.88 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit1.CO
+Info:    routing  0.00  6.88 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1198[1] (9,20) -> (9,20)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit2.CI
+Info:      logic  0.16  7.04 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit2.CO
+Info:    routing  0.00  7.04 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1198[2] (9,20) -> (9,20)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit3.CI
+Info:      logic  0.16  7.19 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit3.CO
+Info:    routing  0.00  7.19 Net $abc$20126$aiger$o62 (9,20) -> (9,22)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit4.CI
+Info:      logic  0.16  7.35 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit4.CO
+Info:    routing  0.00  7.35 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1200[0] (9,22) -> (9,22)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit5.CI
+Info:      logic  0.16  7.50 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit5.CO
+Info:    routing  0.00  7.50 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1200[1] (9,22) -> (9,22)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit6.CI
+Info:      logic  0.16  7.66 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit6.CO
+Info:    routing  0.00  7.66 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1200[2] (9,22) -> (9,22)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit7.CI
+Info:      logic  0.16  7.82 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit7.CO
+Info:    routing  0.00  7.82 Net $abc$20126$aiger$o57 (9,22) -> (9,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit8.CI
+Info:      logic  0.16  7.97 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit8.CO
+Info:    routing  0.00  7.97 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1202[0] (9,26) -> (9,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit9.CI
+Info:      logic  0.16  8.13 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit9.CO
+Info:    routing  0.00  8.13 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1202[1] (9,26) -> (9,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit10.CI
+Info:      logic  0.16  8.28 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit10.CO
+Info:    routing  0.00  8.28 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1202[2] (9,26) -> (9,26)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit11.CI
+Info:      logic  0.16  8.44 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit11.CO
+Info:    routing  0.00  8.44 Net $abc$20126$aiger$o52 (9,26) -> (9,28)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit12.CI
+Info:      logic  0.16  8.60 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit12.CO
+Info:    routing  0.00  8.60 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1204[0] (9,28) -> (9,28)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit13.CI
+Info:      logic  0.16  8.75 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit13.CO
+Info:    routing  0.00  8.75 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1204[1] (9,28) -> (9,28)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit14.CI
+Info:      logic  0.16  8.91 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit14.CO
+Info:    routing  0.00  8.91 Net $abc$20126$auto$rtlil_bufnorm.cc:318:bufNormalize$1204[2] (9,28) -> (9,28)
+Info:                          Sink $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit15.CI
+Info:      logic  0.93  9.83 Source $auto$alumacc.cc:578:replace_alu$1104.genblk1.slice[0].genblk1.carry4$c1$bit15.O
+Info:    routing  0.00  9.83 Net $abc$20126$aiger$o0 (9,28) -> (9,28)
+Info:                          Sink $auto$ff.cc:337:slice$1122.D
+Info:      setup  0.95  10.78 Source $auto$ff.cc:337:slice$1122.D
+Info: 7.90 ns logic, 2.88 ns routing
+
+Info: Max frequency for clock 'pll_clk': 92.76 MHz (PASS at 50.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: times are in ps
+Info:          * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [  9220,   9376) |* 
+Info: [  9376,   9532) |* 
+Info: [  9532,   9688) |* 
+Info: [  9688,   9844) |* 
+Info: [  9844,  10000) |* 
+Info: [ 10000,  10156) |* 
+Info: [ 10156,  10312) |* 
+Info: [ 10312,  10468) |* 
+Info: [ 10468,  10624) |* 
+Info: [ 10624,  10780) |* 
+Info: [ 10780,  10936) |* 
+Info: [ 10936,  11092) |* 
+Info: [ 11092,  11248) |* 
+Info: [ 11248,  11404) |* 
+Info: [ 11404,  11560) |* 
+Info: [ 11560,  11716) | 
+Info: [ 11716,  11872) | 
+Info: [ 11872,  12028) | 
+Info: [ 12028,  12184) | 
+Info: [ 12184,  12340) |* 
+Info: slg47910: placed and routed at corner ss0p99v85c_RCworst
+Info: slg47910: at corner tt1p1v25c_Typical: Max frequency for clock 'pll_clk': 177.30 MHz
+
+Info: Program finished normally.

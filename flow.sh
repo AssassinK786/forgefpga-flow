@@ -119,8 +119,15 @@ if [[ $ENGINE == native ]]; then
 		exit 1
 	}
 
-	pick_python
-	echo "native: Python: $FORGEFPGA_PYTHON" >&2
+	pick_tools
+	if [[ $FORGEFPGA_TOOLS == rust ]]; then
+		# The Python is then only the fallback of the tools (FORGEFPGA_TOOLS=python), not needed
+		pick_python 2>/dev/null || true
+		echo "native: tools: $FORGEFPGA_TOOLS_BIN (FORGEFPGA_TOOLS=python uses the Python tools)" >&2
+	else
+		pick_python
+		echo "native: tools: Python: $FORGEFPGA_PYTHON" >&2
+	fi
 
 	if [[ ${#VHDL_SOURCES[@]} -gt 0 ]]; then
 		command -v ghdl >/dev/null || {

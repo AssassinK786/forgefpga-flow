@@ -1,0 +1,6 @@
+set_io clk W0
+set_io osc_en OSC_CTRL_EN
+set_io din GPIO0
+set_io out_ff GPIO8
+set_io out_fab GPIO9
+set_io out_in_obs GPIO10

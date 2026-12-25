@@ -1,0 +1,17 @@
+usage: routing_graph.py [-h] [--graph GRAPH]
+                        {summary,export,node,site,path,layout} ...
+
+EFLX Routing Graph Tool
+
+positional arguments:
+  {summary,export,node,site,path,layout}
+    summary             Print routing graph summary
+    export              Export graph as JSON
+    node                Show node details
+    site                Show site pin details
+    path                Find shortest path between nodes
+    layout              Show chip floorplan and CLB mapping
+
+options:
+  -h, --help            show this help message and exit
+  --graph GRAPH         The routing graph (graph.json)

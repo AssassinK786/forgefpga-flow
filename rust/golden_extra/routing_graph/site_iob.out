@@ -1,0 +1,7 @@
+Site (5,0)L6: 6 pins
+  pin  0: node 47470, grid (7,0), IN, 0 out, 4 in
+  pin  1: node 47471, grid (7,0), IN, 0 out, 4 in
+  pin  2: node 47472, grid (7,0), IN, 0 out, 4 in
+  pin  3: node 47473, grid (7,0), IN, 0 out, 4 in
+  pin  4: node 47474, grid (7,0), OUT, 4 out, 0 in
+  pin  5: node 47475, grid (7,0), OUT, 4 out, 0 in

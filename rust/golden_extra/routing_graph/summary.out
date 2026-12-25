@@ -1,0 +1,68 @@
+=== EFLX Routing Graph Summary ===
+Total nodes: 48544
+  Routing nodes: 40960 (SM switches)
+  Site pin nodes: 7584 (CLB/IOB pins)
+Total edges: 310016
+
+Grid: 32x32 = 1024 points
+  X range: 0..31
+  Y range: 0..31
+
+SM types: 40
+  D0B0N0: 1024 instances
+  D0B1N0: 1024 instances
+  D0B2N0: 1024 instances
+  D0B3N0: 1024 instances
+  D1B0N0: 1024 instances
+  D1B0N1: 1024 instances
+  D1B1N0: 1024 instances
+  D1B2N0: 1024 instances
+  D1B3N0: 1024 instances
+  D3B1N0: 1024 instances
+  D3B4N0: 1024 instances
+  D4B2N0: 1024 instances
+  D4B5N0: 1024 instances
+  D5B0N0: 1024 instances
+  D5B0N1: 1024 instances
+  D5B1N0: 1024 instances
+  D5B2N0: 1024 instances
+  D5B3N0: 1024 instances
+  U0B0N0: 1024 instances
+  U0B1N0: 1024 instances
+  U0B2N0: 1024 instances
+  U0B3N0: 1024 instances
+  U13B1N0: 1024 instances
+  U13B1N1: 1024 instances
+  U13B2N0: 1024 instances
+  U13B2N1: 1024 instances
+  U13B4N0: 1024 instances
+  U13B4N1: 1024 instances
+  U13B5N0: 1024 instances
+  U13B5N1: 1024 instances
+  U1B0N0: 1024 instances
+  U1B1N0: 1024 instances
+  U1B2N0: 1024 instances
+  U1B3N0: 1024 instances
+  U3B1N0: 1024 instances
+  U3B4N0: 1024 instances
+  U4B2N0: 1024 instances
+  U4B5N0: 1024 instances
+  U5B0N0: 1024 instances
+  U5B0N1: 1024 instances
+
+Site pin types:
+  L0: 5040 pins
+  L1: 1440 pins
+  L6: 1104 pins
+
+  L0 sites: 140
+  L1 sites: 40
+  L6 sites: 184
+
+Out-degree: avg=7.9, max=15
+In-degree:  avg=6.7, max=17
+
+Edge breakdown:
+  Routing -> Routing: 281600
+  Routing -> SitePin: 18304
+  SitePin -> Routing: 10112

@@ -1,0 +1,24 @@
+Node 12345: Routing node
+  Grid: (9, 20)
+  SM: U5B0N0
+  Out-edges (11):
+    -> 12349 (cost=3384118) [routing (9,20) D5B1N0]
+    -> 12350 (cost=2982616) [routing (9,20) D5B2N0]
+    -> 12351 (cost=5465410) [routing (9,20) D5B3N0]
+    -> 12352 (cost=5235719) [routing (9,20) U13B1N0]
+    -> 12353 (cost=5366813) [routing (9,20) U13B1N1]
+    -> 12354 (cost=5629003) [routing (9,20) U13B2N0]
+    -> 12355 (cost=5391391) [routing (9,20) U13B2N1]
+    -> 12356 (cost=8701727) [routing (9,20) U13B4N0]
+    -> 12357 (cost=8055008) [routing (9,20) U13B4N1]
+    -> 12358 (cost=7448570) [routing (9,20) U13B5N0]
+    -> 12359 (cost=6932370) [routing (9,20) U13B5N1]
+  In-edges (8):
+    <- 7223 (cost=975116) [routing (5,20) U4B5N0]
+    <- 12177 (cost=1048862) [routing (9,16) U3B1N0]
+    <- 12328 (cost=852209) [routing (9,20) U1B0N0]
+    <- 12411 (cost=909597) [routing (9,22) U1B1N0]
+    <- 12499 (cost=1188146) [routing (9,24) U3B4N0]
+    <- 14893 (cost=975165) [routing (11,20) U1B2N0]
+    <- 14975 (cost=1057131) [routing (11,22) U1B3N0]
+    <- 17461 (cost=1057060) [routing (13,20) U4B2N0]
