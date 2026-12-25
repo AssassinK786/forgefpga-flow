@@ -82,6 +82,8 @@ msys* | cygwin*)
 	# executable, where Windows looks first. Windows' own DLLs (C:\\Windows) are left to the host.
 	ldd "$BIN" | awk '/=> \//{print $1, $3}' | while read -r name path; do
 		case ${path,,} in /c/windows/* | /windows/*) continue ;; esac
+		# Already in the tree (copied next to the .exe before bundling, so ldd resolves it there): keep it.
+		[[ -e $TREE/bin/$name ]] && continue
 		cp -L "$path" "$TREE/bin/$name"
 	done
 	# Carry in what the copied DLLs need, until nothing new turns up.
