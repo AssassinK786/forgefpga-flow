@@ -202,7 +202,8 @@ jobs:
         run: |
           export PATH="$(cygpath -u "$SUITE_BIN" 2>/dev/null || printf '%s' "$SUITE_BIN"):$PATH"
           # Windows: the suite's DLLs are in oss-cad-suite/lib (its environment.bat puts bin and lib on the PATH).
-          if [[ $RUNNER_OS == Windows ]]; then export PATH="$(cygpath -u "$SUITE_BIN")/../lib:$PATH"; fi
+          # At the end, so that nextpnr-forgefpga (built with MSYS2 UCRT64) loads UCRT64's DLLs, not the suite's.
+          if [[ $RUNNER_OS == Windows ]]; then export PATH="$PATH:$(cygpath -u "$SUITE_BIN")/../lib"; fi
           yosys -V
           echo "YOSYS_VERSION=$(yosys -V)" >> "$GITHUB_ENV"
           ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
@@ -216,6 +217,15 @@ jobs:
             echo "===== $f"
             tail -n 60 "$f"
           done
+          if [[ $RUNNER_OS == Windows ]]; then
+            export PATH="$PWD/build/native/bin:$(cygpath -u "$SUITE_BIN"):$PATH:$(cygpath -u "$SUITE_BIN")/../lib"
+            py="$(cygpath -u "$SUITE_BIN")/../lib/python3.exe"
+            echo "===== diagnostics"
+            "$py" --version || echo "python3.exe exit $?"
+            command -v nextpnr-forgefpga || echo "nextpnr-forgefpga not on the PATH"
+            nextpnr-forgefpga --version; echo "nextpnr-forgefpga --version: exit $?"
+            "$py" tools/run_timeout.py 30 nextpnr-forgefpga --version; echo "run_timeout.py: exit $?"
+          fi
 
       # The installed tree with its libraries bundled, to run without the build dependencies.
       - name: Bundle the installed tree
