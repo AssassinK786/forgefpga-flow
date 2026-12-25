@@ -201,6 +201,8 @@ jobs:
           ENGINE: native
         run: |
           export PATH="$(cygpath -u "$SUITE_BIN" 2>/dev/null || printf '%s' "$SUITE_BIN"):$PATH"
+          # Windows: the suite's DLLs are in oss-cad-suite/lib (its environment.bat puts bin and lib on the PATH).
+          if [[ $RUNNER_OS == Windows ]]; then export PATH="$(cygpath -u "$SUITE_BIN")/../lib:$PATH"; fi
           yosys -V
           echo "YOSYS_VERSION=$(yosys -V)" >> "$GITHUB_ENV"
           ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
@@ -343,7 +345,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: cmd
         run: |
-          set "PATH=%RUNNER_TEMP%\suite\oss-cad-suite\bin;%SystemRoot%\System32;%SystemRoot%"
+          set "PATH=%RUNNER_TEMP%\suite\oss-cad-suite\bin;%RUNNER_TEMP%\suite\oss-cad-suite\lib;%SystemRoot%\System32;%SystemRoot%"
           dist\archive\bin\forgefpga-flow.cmd %DESIGN_TOP% %DESIGN_PINS% out %DESIGN_SOURCES% > flow.log 2>&1
           type flow.log
           findstr /R /C:"native: Python: .*python3.exe" flow.log
