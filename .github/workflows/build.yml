@@ -207,6 +207,16 @@ jobs:
           echo "YOSYS_VERSION=$(yosys -V)" >> "$GITHUB_ENV"
           ./flow.sh "$DESIGN_TOP" "$DESIGN_PINS" out $DESIGN_SOURCES
 
+      # On failure: the end of each log the flow wrote (yosys runs with -q, its errors go to out/yosys.log).
+      - name: Show the flow logs
+        if: failure()
+        run: |
+          for f in flow.log out/*.log; do
+            [[ -f $f ]] || continue
+            echo "===== $f"
+            tail -n 60 "$f"
+          done
+
       # The installed tree with its libraries bundled, to run without the build dependencies.
       - name: Bundle the installed tree
         run: |
